@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_design.dart';
+
 class PostImage extends StatelessWidget {
   final String? imagePath;
 
@@ -33,7 +35,7 @@ class PostImage extends StatelessWidget {
     final imageProvider = _getImageProvider();
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: AppRadius.medium,
       child: AspectRatio(
         aspectRatio: 1,
         child: imageProvider == null

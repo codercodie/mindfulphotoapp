@@ -2,27 +2,31 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
-import 'package:image_cropper/image_cropper.dart';
+
 import '../config/app_config.dart';
 import '../models/post.dart';
 import '../models/reaction.dart';
 import '../state/post_store.dart';
 import '../state/profile_store.dart';
+import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
 
-class CameraScreen extends ConsumerStatefulWidget {
+class UploadScreen extends ConsumerStatefulWidget {
   final VoidCallback? onGlimmerSaved;
 
-  const CameraScreen({super.key, this.onGlimmerSaved});
+  const UploadScreen({super.key, this.onGlimmerSaved});
 
   @override
-  ConsumerState<CameraScreen> createState() => _CameraScreenState();
+  ConsumerState<UploadScreen> createState() => _UploadScreenState();
 }
 
-class _CameraScreenState extends ConsumerState<CameraScreen> {
+class _UploadScreenState extends ConsumerState<UploadScreen> {
+  static const int captionLimit = 220;
+
   final ImagePicker _picker = ImagePicker();
   final TextEditingController _captionController = TextEditingController();
 
@@ -107,26 +111,30 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) {
-        final text = Theme.of(context).textTheme;
+      useSafeArea: true,
+      builder: (sheetContext) {
+        final text = Theme.of(sheetContext).textTheme;
 
         return SafeArea(
+          top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screenHorizontal,
+              AppSpacing.xs,
+              AppSpacing.screenHorizontal,
+              AppSpacing.lg,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'add a photo',
-                  style: text.quicksandHeading.copyWith(fontSize: 20),
-                ),
-                const SizedBox(height: 20),
+                Text('add a photo', style: text.sectionTitle),
+                const SizedBox(height: AppSpacing.sm),
                 ListTile(
                   leading: const Icon(Icons.photo_camera_outlined),
                   title: const Text('take a photo'),
                   onTap: () {
-                    Navigator.of(context).pop();
+                    Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.camera);
                   },
                 ),
@@ -134,7 +142,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                   leading: const Icon(Icons.photo_library_outlined),
                   title: const Text('choose from gallery'),
                   onTap: () {
-                    Navigator.of(context).pop();
+                    Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.gallery);
                   },
                 ),
@@ -154,19 +162,24 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
     }
 
     final caption = _captionController.text.trim();
+
+    if (caption.length > captionLimit) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('caption is too long.')));
+      return;
+    }
+
     final prompt = defaultPack.prompts.first;
 
     try {
       final appDirectory = await getApplicationDocumentsDirectory();
-
       final postsDirectory = Directory(path.join(appDirectory.path, 'posts'));
 
       await postsDirectory.create(recursive: true);
 
       final postId = 'post_${DateTime.now().microsecondsSinceEpoch}';
-
       final originalExtension = path.extension(selectedImage.path);
-
       final extension = originalExtension.isEmpty ? '.jpg' : originalExtension;
 
       final savedImage = await File(
@@ -206,9 +219,9 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(':( Could not save glimmer: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('could not save glimmer: $error')));
     }
   }
 
@@ -229,28 +242,28 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 110),
+          padding: const EdgeInsets.only(bottom: AppSpacing.screenBottom + 10),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenHorizontal,
+                  AppSpacing.md,
+                  AppSpacing.screenHorizontal,
+                  AppSpacing.xs,
+                ),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
                     _formatFriendlyDate(DateTime.now()),
-                    style: text.quicksandHeading.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: text.sectionTitle,
                   ),
                 ),
               ),
-
-              // Illustration or selected photo
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 10,
+                  horizontal: AppSpacing.screenHorizontal,
+                  vertical: AppSpacing.xs,
                 ),
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
@@ -265,141 +278,119 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                         ),
                 ),
               ),
-
-              const SizedBox(height: 8),
-
-              // Main content panel
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 30),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(34),
-                  ),
+              const SizedBox(height: AppSpacing.xs),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.screenHorizontal,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      hasSelectedImage
-                          ? 'Your glimmer'
-                          : 'Capture today’s glimmer',
-                      textAlign: TextAlign.center,
-                      style: text.quicksandHeading.copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Today’s prompt',
-                            style: text.quicksandSmall.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: colors.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 7),
-                          Text(
-                            prompt.text,
-                            style: text.quicksandBody.copyWith(
-                              fontSize: 18,
-                              height: 1.3,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    if (!hasSelectedImage) ...[
-                      ElevatedButton.icon(
-                        onPressed: _showImageSourcePicker,
-                        icon: const Icon(Icons.add_photo_alternate_outlined),
-                        label: const Text('Add a photo'),
-                      ),
-                      const SizedBox(height: 10),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: AppRadius.large,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Text(
-                        'Take a photo or choose one from your gallery',
+                        hasSelectedImage
+                            ? 'your glimmer'
+                            : 'capture today’s glimmer',
                         textAlign: TextAlign.center,
-                        style: text.quicksandSmall.copyWith(
-                          color: colors.onSurface.withValues(alpha: 0.62),
+                        style: text.screenTitle,
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.08),
+                          borderRadius: AppRadius.medium,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'today’s prompt',
+                              style: text.label.copyWith(color: colors.primary),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(prompt.text, style: text.promptText),
+                          ],
                         ),
                       ),
-                    ] else ...[
-                      Text(
-                        'Add a caption',
-                        style: text.quicksandHeading.copyWith(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(height: AppSpacing.lg),
+                      if (!hasSelectedImage) ...[
+                        ElevatedButton.icon(
+                          onPressed: _showImageSourcePicker,
+                          icon: const Icon(Icons.add_photo_alternate_outlined),
+                          label: const Text('add a photo'),
                         ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      TextField(
-                        controller: _captionController,
-                        maxLines: 4,
-                        maxLength: 220,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.newline,
-                        decoration: InputDecoration(
-                          hintText: 'Write something about your glimmer...',
-                          alignLabelWithHint: true,
-                          filled: true,
-                          fillColor: colors.surfaceContainerHighest.withValues(
-                            alpha: 0.5,
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'take a photo or choose one from your gallery',
+                          textAlign: TextAlign.center,
+                          style: text.meta.copyWith(
+                            color: colors.onSurface.withValues(alpha: 0.68),
                           ),
-                          contentPadding: const EdgeInsets.all(18),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(22),
-                            borderSide: BorderSide.none,
+                        ),
+                      ] else ...[
+                        Text('add a caption', style: text.cardTitle),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'what made this moment feel meaningful?',
+                          style: text.meta.copyWith(
+                            color: colors.onSurface.withValues(alpha: 0.68),
                           ),
                         ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _showImageSourcePicker,
-                              icon: const Icon(Icons.swap_horiz),
-                              label: const Text('Change'),
+                        const SizedBox(height: AppSpacing.sm),
+                        TextField(
+                          controller: _captionController,
+                          maxLines: 4,
+                          maxLength: captionLimit,
+                          textCapitalization: TextCapitalization.sentences,
+                          textInputAction: TextInputAction.newline,
+                          decoration: InputDecoration(
+                            hintText: 'write something about your glimmer...',
+                            alignLabelWithHint: true,
+                            filled: true,
+                            fillColor: colors.surfaceContainerHighest
+                                .withValues(alpha: 0.5),
+                            contentPadding: const EdgeInsets.all(AppSpacing.md),
+                            border: const OutlineInputBorder(
+                              borderRadius: AppRadius.medium,
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: const OutlineInputBorder(
+                              borderRadius: AppRadius.medium,
+                              borderSide: BorderSide.none,
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: _confirmGlimmer,
-                              icon: const Icon(Icons.auto_awesome),
-                              label: const Text('Share'),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _showImageSourcePicker,
+                                icon: const Icon(Icons.swap_horiz),
+                                label: const Text('change'),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 16),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: _confirmGlimmer,
+                                icon: const Icon(Icons.auto_awesome),
+                                label: const Text('share'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -427,7 +418,7 @@ class _UploadIllustration extends StatelessWidget {
           return Container(
             decoration: BoxDecoration(
               color: colors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: AppRadius.large,
             ),
             child: Icon(
               Icons.photo_outlined,
@@ -449,7 +440,7 @@ class _SelectedPhotoPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: AppRadius.large,
       child: AspectRatio(
         aspectRatio: 1,
         child: Image.file(
