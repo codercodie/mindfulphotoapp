@@ -126,7 +126,7 @@ class SettingsScreen extends ConsumerWidget {
 
           const _SectionHeading(
             title: 'general',
-            description: 'take control of your experience in wabisnaps.',
+            description: 'take control of your experience in mymo.',
           ),
           const SizedBox(height: 8),
 
@@ -178,7 +178,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () {
               showAboutDialog(
                 context: context,
-                applicationName: 'wabisnaps',
+                applicationName: 'mymo',
                 applicationVersion: '0.1.0',
               );
             },

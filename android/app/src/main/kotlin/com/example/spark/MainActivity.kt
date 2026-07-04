@@ -1,4 +1,4 @@
-package com.example.spark
+package com.example.mymo
 
 import io.flutter.embedding.android.FlutterActivity
 

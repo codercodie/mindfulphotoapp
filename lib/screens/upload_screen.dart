@@ -19,8 +19,6 @@ import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
 import '../widgets/text_glimmer_editor.dart';
 
-enum UploadMode { photo, text }
-
 class UploadScreen extends ConsumerStatefulWidget {
   final VoidCallback? onGlimmerSaved;
 
@@ -40,8 +38,6 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
   final GlobalKey _textCanvasKey = GlobalKey();
 
   late final TabController _tabController;
-
-  UploadMode _mode = UploadMode.photo;
   XFile? _selectedImage;
 
   TextGlimmerBackground _selectedBackground = textGlimmerBackgrounds.first;
@@ -57,19 +53,12 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
     _tabController = TabController(length: 2, vsync: this);
 
-    _tabController.addListener(() {
-      if (_tabController.indexIsChanging) {
-        return;
-      }
-
-      FocusScope.of(context).unfocus();
-
-      setState(() {
-        _mode = _tabController.index == 0 ? UploadMode.photo : UploadMode.text;
-      });
-    });
-
+    _tabController.addListener(_handleTabChange);
     _textGlimmerController.addListener(_refreshTextPreview);
+  }
+
+  void _handleTabChange() {
+    FocusManager.instance.primaryFocus?.unfocus();
   }
 
   void _refreshTextPreview() {
@@ -80,28 +69,28 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
   String _formatFriendlyDate(DateTime date) {
     const weekdays = [
-      'monday',
-      'tuesday',
-      'wednesday',
-      'thursday',
-      'friday',
-      'saturday',
-      'sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ];
 
     const months = [
-      'january',
-      'february',
-      'march',
-      'april',
-      'may',
-      'june',
-      'july',
-      'august',
-      'september',
-      'october',
-      'november',
-      'december',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
 
     return '${weekdays[date.weekday - 1]} '
@@ -172,11 +161,11 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('add a photo', style: text.sectionTitle),
+                Text('Add a photo', style: text.sectionTitle),
                 const SizedBox(height: AppSpacing.sm),
                 ListTile(
                   leading: const Icon(Icons.photo_camera_outlined),
-                  title: const Text('take a photo'),
+                  title: const Text('Take a photo'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.camera);
@@ -184,7 +173,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                 ),
                 ListTile(
                   leading: const Icon(Icons.photo_library_outlined),
-                  title: const Text('choose from gallery'),
+                  title: const Text('Choose from gallery'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.gallery);
@@ -271,7 +260,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('glimmer saved')));
+    ).showSnackBar(const SnackBar(content: Text('Glimmer saved')));
 
     widget.onGlimmerSaved?.call();
   }
@@ -286,7 +275,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     final caption = _captionController.text.trim();
 
     if (caption.length > captionLimit) {
-      _showMessage('caption cannot exceed $captionLimit characters.');
+      _showMessage('Caption cannot exceed $captionLimit characters.');
       return;
     }
 
@@ -295,7 +284,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       final savedImage = await _copyPhotoToPostDirectory(selectedImage, postId);
 
       if (savedImage == null) {
-        throw StateError('the photo could not be copied');
+        throw StateError('The photo could not be copied');
       }
 
       await _savePost(imageFile: savedImage, postId: postId, caption: caption);
@@ -309,7 +298,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         _captionController.clear();
       });
     } catch (error) {
-      _showMessage('could not save glimmer: $error');
+      _showMessage('Could not save glimmer: $error');
     }
   }
 
@@ -317,7 +306,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     final glimmerText = _textGlimmerController.text.trim();
 
     if (glimmerText.isEmpty) {
-      _showMessage('add a few words to your glimmer first.');
+      _showMessage('Add a few words to your glimmer first.');
       return;
     }
 
@@ -326,7 +315,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       final renderedFile = await _renderTextGlimmerToFile(postId);
 
       if (renderedFile == null) {
-        throw StateError('the text glimmer could not be rendered');
+        throw StateError('The text glimmer could not be rendered');
       }
 
       await _savePost(imageFile: renderedFile, postId: postId, caption: '');
@@ -339,13 +328,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         _textGlimmerController.clear();
         _selectedBackground = textGlimmerBackgrounds.first;
         _selectedFont = textGlimmerFonts.first;
-        _fontSize = 20;
+        _fontSize = 30;
         _textAlign = TextAlign.center;
         _selectedStickers.clear();
         _selectedEditorSection = TextEditorSection.background;
       });
     } catch (error) {
-      _showMessage('could not save glimmer: $error');
+      _showMessage('Could not save glimmer: $error');
     }
   }
 
@@ -357,7 +346,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       }
 
       if (_selectedStickers.length >= 4) {
-        _showMessage('you can add up to four stickers.');
+        _showMessage('You can add up to four stickers.');
         return;
       }
 
@@ -379,7 +368,10 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabController
+      ..removeListener(_handleTabChange)
+      ..dispose();
+
     _captionController.dispose();
 
     _textGlimmerController
@@ -425,16 +417,20 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                 dividerColor: Colors.transparent,
                 indicatorSize: TabBarIndicatorSize.tab,
                 tabs: const [
-                  Tab(text: 'photo'),
-                  Tab(text: 'text'),
+                  Tab(text: 'Photo'),
+                  Tab(text: 'Text'),
                 ],
               ),
             ),
             const SizedBox(height: AppSpacing.md),
             Expanded(
-              child: _mode == UploadMode.photo
-                  ? _buildPhotoMode(context, text, colors, prompt.text)
-                  : _buildTextMode(context, text, colors, prompt.text),
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildPhotoMode(context, text, colors, prompt.text),
+                  _buildTextMode(context, text, colors, prompt.text),
+                ],
+              ),
             ),
           ],
         ),
@@ -479,8 +475,8 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                 children: [
                   Text(
                     hasSelectedImage
-                        ? 'your glimmer'
-                        : 'capture today’s glimmer',
+                        ? 'Your glimmer'
+                        : 'Capture today’s glimmer',
                     textAlign: TextAlign.center,
                     style: text.screenTitle,
                   ),
@@ -491,11 +487,11 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                     ElevatedButton.icon(
                       onPressed: _showImageSourcePicker,
                       icon: const Icon(Icons.add_photo_alternate_outlined),
-                      label: const Text('add a photo'),
+                      label: const Text('Add a photo'),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'take a photo or choose one from your gallery',
+                      'Take a photo or choose one from your gallery',
                       textAlign: TextAlign.center,
                       style: text.meta.copyWith(
                         color: colors.onSurface.withValues(alpha: 0.68),
@@ -513,7 +509,6 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('add a caption', style: text.cardTitle),
                           const SizedBox(height: AppSpacing.xs),
                           TextField(
                             controller: _captionController,
@@ -521,7 +516,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                             maxLength: captionLimit,
                             textCapitalization: TextCapitalization.sentences,
                             decoration: const InputDecoration(
-                              hintText: 'write something about your glimmer...',
+                              hintText: 'Caption your glimmer...',
                               filled: false,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
@@ -539,7 +534,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                           child: OutlinedButton.icon(
                             onPressed: _showImageSourcePicker,
                             icon: const Icon(Icons.swap_horiz),
-                            label: const Text('change'),
+                            label: const Text('Change'),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.sm),
@@ -547,7 +542,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                           child: ElevatedButton.icon(
                             onPressed: _confirmPhotoGlimmer,
                             icon: const Icon(Icons.auto_awesome),
-                            label: const Text('share'),
+                            label: const Text('Share'),
                           ),
                         ),
                       ],
@@ -663,7 +658,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                     ElevatedButton.icon(
                       onPressed: _confirmTextGlimmer,
                       icon: const Icon(Icons.auto_awesome),
-                      label: const Text('share text glimmer'),
+                      label: const Text('Share text glimmer'),
                     ),
                   ],
                 ),

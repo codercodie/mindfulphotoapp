@@ -98,32 +98,35 @@ class ProfileScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      profile.displayName,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.screenTitle,
-                    ),
-
-                    if (hasPronouns) ...[
-                      const SizedBox(height: AppSpacing.xs / 2),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        profile.pronouns!,
-                        style: text.appBody.copyWith(
-                          color: colors.onSurface.withValues(alpha: 0.68),
+                        profile.displayName,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.screenTitle,
+                      ),
+
+                      if (hasPronouns) ...[
+                        const SizedBox(height: AppSpacing.xs / 2),
+                        Text(
+                          profile.pronouns!,
+                          style: text.appBody.copyWith(
+                            color: colors.onSurface.withValues(alpha: 0.68),
+                          ),
                         ),
+                      ],
+
+                      const SizedBox(height: AppSpacing.xs),
+
+                      Text(
+                        '$glimmerCount $glimmerLabel',
+                        style: text.label.copyWith(color: colors.primary),
                       ),
                     ],
-
-                    const SizedBox(height: AppSpacing.xs),
-
-                    Text(
-                      '$glimmerCount $glimmerLabel',
-                      style: text.label.copyWith(color: colors.primary),
-                    ),
-                  ],
+                  ),
                 ),
               ),
 
