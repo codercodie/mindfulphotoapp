@@ -12,8 +12,6 @@ class UserProfile {
 
   // final List<String> cornerIds;
   final List<String> friendIds;
-  final List<String> followerIds;
-  final List<String> followingIds;
 
   final String enabledThemePackId;
   final List<String> unlockedThemePackIds;
@@ -29,10 +27,7 @@ class UserProfile {
     this.bio,
     required this.interestIds,
     required this.profileImagePath,
-    // required this.cornerIds,
     required this.friendIds,
-    required this.followerIds,
-    required this.followingIds,
     required this.enabledThemePackId,
     required this.unlockedThemePackIds,
     required this.enabledPromptPackIds,
@@ -45,10 +40,7 @@ class UserProfile {
     Object? pronouns = _notProvided,
     Object? bio = _notProvided,
     String? profileImagePath,
-    List<String>? cornerIds,
     List<String>? friendIds,
-    List<String>? followerIds,
-    List<String>? followingIds,
     List<String>? interestIds,
     String? enabledThemePackId,
     List<String>? unlockedThemePackIds,
@@ -66,10 +58,7 @@ class UserProfile {
 
       bio: identical(bio, _notProvided) ? this.bio : bio as String?,
 
-      // cornerIds: cornerIds ?? this.cornerIds,
       friendIds: friendIds ?? this.friendIds,
-      followerIds: followerIds ?? this.followerIds,
-      followingIds: followingIds ?? this.followingIds,
       profileImagePath: profileImagePath ?? this.profileImagePath,
       enabledThemePackId: enabledThemePackId ?? this.enabledThemePackId,
       interestIds: interestIds ?? this.interestIds,

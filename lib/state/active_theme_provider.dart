@@ -9,6 +9,6 @@ final activeThemePackProvider = Provider<ThemePack>((ref) {
 
   return themePacks.firstWhere(
     (pack) => pack.id == profile.enabledThemePackId,
-    orElse: () => peachCalmPack,
+    orElse: () => softMossPack, //default pack
   );
 });

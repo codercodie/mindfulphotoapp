@@ -96,6 +96,8 @@ class FeedCard extends ConsumerWidget {
                           ),
                           const SizedBox(height: AppSpacing.lg),
                           Wrap(
+                            alignment: WrapAlignment.center,
+                            runAlignment: WrapAlignment.center,
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.sm,
                             children: Reaction.values.map((reaction) {
