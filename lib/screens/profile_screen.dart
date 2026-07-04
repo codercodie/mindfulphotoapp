@@ -9,7 +9,6 @@ import '../theme/text_styles.dart';
 import '../widgets/feed_card.dart';
 import '../widgets/interest_list.dart';
 import '../widgets/profile_avatar.dart';
-import '../widgets/profile_stat.dart';
 import 'edit_profile_screen.dart';
 import 'settings_screen.dart';
 
@@ -80,10 +79,8 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ] else
             IconButton(
-              tooltip: 'follow',
-              onPressed: () {
-                // Add follow/unfollow behaviour later.
-              },
+              tooltip: 'add',
+              onPressed: () {},
               icon: const Icon(Icons.person_add_outlined),
             ),
           const SizedBox(width: AppSpacing.xs),
@@ -98,10 +95,8 @@ class ProfileScreen extends ConsumerWidget {
         ),
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProfileAvatar(imagePath: profile.profileImagePath, radius: 46),
-              const SizedBox(width: AppSpacing.lg),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,6 +106,7 @@ class ProfileScreen extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: text.screenTitle,
                     ),
+
                     if (hasPronouns) ...[
                       const SizedBox(height: AppSpacing.xs / 2),
                       Text(
@@ -120,30 +116,23 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                       ),
                     ],
+
                     const SizedBox(height: AppSpacing.xs),
+
                     Text(
                       '$glimmerCount $glimmerLabel',
                       style: text.label.copyWith(color: colors.primary),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      children: [
-                        ProfileStat(
-                          value: profile.friendIds.length.toString(),
-                          label: 'friends',
-                        ),
-                        ProfileStat(
-                          value: profile.followingIds.length.toString(),
-                          label: 'following',
-                        ),
-                        ProfileStat(
-                          value: profile.followerIds.length.toString(),
-                          label: 'followers',
-                        ),
-                      ],
-                    ),
                   ],
                 ),
+              ),
+
+              const SizedBox(width: AppSpacing.lg),
+
+              ProfileAvatar(
+                imagePath: profile.profileImagePath,
+                size: 96,
+                square: true,
               ),
             ],
           ),
@@ -175,7 +164,6 @@ class ProfileScreen extends ConsumerWidget {
             InterestList(
               interestIds: displayedInterestIds,
               maxItems: interestPreviewLimit,
-              alignment: WrapAlignment.center,
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
@@ -244,6 +232,7 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.lg),
                   InterestList(
                     interestIds: interestIds,
+                    scrollHorizontally: false,
                     alignment: WrapAlignment.center,
                   ),
                 ],

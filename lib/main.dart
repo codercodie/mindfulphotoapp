@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:spark/screens/notifications_screen.dart';
 import 'screens/home_screen.dart';
 // import 'screens/corners_screen.dart';
 import 'screens/profile_screen.dart';
@@ -19,7 +20,7 @@ class App extends ConsumerWidget {
     final activeTheme = ref.watch(activeThemePackProvider);
 
     return MaterialApp(
-      title: 'wabisnaps',
+      title: 'mymo',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(activeTheme),
       home: const MainNavigation(),
@@ -41,6 +42,7 @@ class _MainNavigationState extends State<MainNavigation> {
   Widget build(BuildContext context) {
     final screens = [
       const HomeScreen(),
+      const NotificationsScreen(),
       UploadScreen(
         onGlimmerSaved: () {
           setState(() {

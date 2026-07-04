@@ -2,24 +2,42 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_design.dart';
+
 class ProfileAvatar extends StatelessWidget {
   final String? imagePath;
-  final double radius;
+  final double? radius;
+  final double? size;
+  final bool square;
 
-  const ProfileAvatar({super.key, required this.imagePath, this.radius = 58});
+  const ProfileAvatar({
+    super.key,
+    required this.imagePath,
+    this.radius,
+    this.size,
+    this.square = false,
+  });
 
-  ImageProvider<Object>? _getImage() {
-    final path = imagePath;
+  double get _size {
+    if (size != null) {
+      return size!;
+    }
 
-    if (path == null || path.isEmpty) {
+    return (radius ?? 24) * 2;
+  }
+
+  ImageProvider<Object>? _imageProvider() {
+    final value = imagePath?.trim();
+
+    if (value == null || value.isEmpty) {
       return null;
     }
 
-    if (path.startsWith('assets/')) {
-      return AssetImage(path);
+    if (value.startsWith('assets/')) {
+      return AssetImage(value);
     }
 
-    final file = File(path);
+    final file = File(value);
 
     if (file.existsSync()) {
       return FileImage(file);
@@ -31,17 +49,39 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final image = _getImage();
+    final imageProvider = _imageProvider();
 
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: colors.secondary.withValues(alpha: 0.22),
-      backgroundImage: image,
-      child: image == null
+    if (!square) {
+      return CircleAvatar(
+        radius: _size / 2,
+        backgroundColor: colors.primaryContainer,
+        backgroundImage: imageProvider,
+        child: imageProvider == null
+            ? Icon(
+                Icons.person,
+                size: _size * 0.55,
+                color: colors.onPrimaryContainer,
+              )
+            : null,
+      );
+    }
+
+    return Container(
+      width: _size,
+      height: _size,
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: AppRadius.medium,
+        border: Border.all(color: colors.onSurface.withValues(alpha: 0.1)),
+        image: imageProvider == null
+            ? null
+            : DecorationImage(image: imageProvider, fit: BoxFit.cover),
+      ),
+      child: imageProvider == null
           ? Icon(
-              Icons.account_circle_outlined,
-              size: radius * 1.8,
-              color: colors.primary,
+              Icons.person,
+              size: _size * 0.55,
+              color: colors.onPrimaryContainer,
             )
           : null,
     );

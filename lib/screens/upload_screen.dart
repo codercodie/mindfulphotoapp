@@ -30,13 +30,16 @@ class UploadScreen extends ConsumerStatefulWidget {
   ConsumerState<UploadScreen> createState() => _UploadScreenState();
 }
 
-class _UploadScreenState extends ConsumerState<UploadScreen> {
+class _UploadScreenState extends ConsumerState<UploadScreen>
+    with SingleTickerProviderStateMixin {
   static const int captionLimit = 220;
 
   final ImagePicker _picker = ImagePicker();
   final TextEditingController _captionController = TextEditingController();
   final TextEditingController _textGlimmerController = TextEditingController();
   final GlobalKey _textCanvasKey = GlobalKey();
+
+  late final TabController _tabController;
 
   UploadMode _mode = UploadMode.photo;
   XFile? _selectedImage;
@@ -46,10 +49,26 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   double _fontSize = 30;
   TextAlign _textAlign = TextAlign.center;
   final List<String> _selectedStickers = [];
+  TextEditorSection _selectedEditorSection = TextEditorSection.background;
 
   @override
   void initState() {
     super.initState();
+
+    _tabController = TabController(length: 2, vsync: this);
+
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging) {
+        return;
+      }
+
+      FocusScope.of(context).unfocus();
+
+      setState(() {
+        _mode = _tabController.index == 0 ? UploadMode.photo : UploadMode.text;
+      });
+    });
+
     _textGlimmerController.addListener(_refreshTextPreview);
   }
 
@@ -110,13 +129,11 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
       compressQuality: 90,
       uiSettings: [
         AndroidUiSettings(
-          toolbarTitle: 'crop your glimmer',
           initAspectRatio: CropAspectRatioPreset.square,
           lockAspectRatio: true,
           aspectRatioPresets: [CropAspectRatioPreset.square],
         ),
         IOSUiSettings(
-          title: 'crop your glimmer',
           aspectRatioLockEnabled: true,
           resetAspectRatioEnabled: false,
           aspectRatioPickerButtonHidden: true,
@@ -322,9 +339,10 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
         _textGlimmerController.clear();
         _selectedBackground = textGlimmerBackgrounds.first;
         _selectedFont = textGlimmerFonts.first;
-        _fontSize = 30;
+        _fontSize = 20;
         _textAlign = TextAlign.center;
         _selectedStickers.clear();
+        _selectedEditorSection = TextEditorSection.background;
       });
     } catch (error) {
       _showMessage('could not save glimmer: $error');
@@ -361,10 +379,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
 
   @override
   void dispose() {
+    _tabController.dispose();
     _captionController.dispose();
+
     _textGlimmerController
       ..removeListener(_refreshTextPreview)
       ..dispose();
+
     super.dispose();
   }
 
@@ -373,145 +394,125 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
     final prompt = defaultPack.prompts.first;
-    final hasSelectedImage = _selectedImage != null;
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.screenBottom + 10),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screenHorizontal,
-                  AppSpacing.md,
-                  AppSpacing.screenHorizontal,
-                  AppSpacing.xs,
-                ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _formatFriendlyDate(DateTime.now()),
-                    style: text.sectionTitle,
-                  ),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenHorizontal,
+                AppSpacing.md,
+                AppSpacing.screenHorizontal,
+                AppSpacing.xs,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _formatFriendlyDate(DateTime.now()),
+                  style: text.sectionTitle,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenHorizontal,
-                ),
-                child: SegmentedButton<UploadMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: UploadMode.photo,
-                      icon: Icon(Icons.photo_outlined),
-                      label: Text('photo'),
-                    ),
-                    ButtonSegment(
-                      value: UploadMode.text,
-                      icon: Icon(Icons.edit_outlined),
-                      label: Text('text'),
-                    ),
-                  ],
-                  selected: {_mode},
-                  onSelectionChanged: (selection) {
-                    setState(() {
-                      _mode = selection.first;
-                    });
-                  },
-                ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenHorizontal,
               ),
-              const SizedBox(height: AppSpacing.md),
-              if (_mode == UploadMode.photo)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenHorizontal,
+              child: TabBar(
+                controller: _tabController,
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
+                tabs: const [
+                  Tab(text: 'photo'),
+                  Tab(text: 'text'),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Expanded(
+              child: _mode == UploadMode.photo
+                  ? _buildPhotoMode(context, text, colors, prompt.text)
+                  : _buildTextMode(context, text, colors, prompt.text),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPhotoMode(
+    BuildContext context,
+    TextTheme text,
+    ColorScheme colors,
+    String promptText,
+  ) {
+    final hasSelectedImage = _selectedImage != null;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.screenBottom + 10),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenHorizontal,
+            ),
+            child: hasSelectedImage
+                ? _SelectedPhotoPreview(imagePath: _selectedImage!.path)
+                : _UploadIllustration(colors: colors),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenHorizontal,
+            ),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: AppRadius.large,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    hasSelectedImage
+                        ? 'your glimmer'
+                        : 'capture today’s glimmer',
+                    textAlign: TextAlign.center,
+                    style: text.screenTitle,
                   ),
-                  child: hasSelectedImage
-                      ? _SelectedPhotoPreview(imagePath: _selectedImage!.path)
-                      : _UploadIllustration(colors: colors),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.screenHorizontal,
-                  ),
-                  child: RepaintBoundary(
-                    key: _textCanvasKey,
-                    child: TextGlimmerCanvas(
-                      text: _textGlimmerController.text,
-                      background: _selectedBackground,
-                      font: _selectedFont,
-                      fontSize: _fontSize,
-                      textAlign: _textAlign,
-                      stickers: _selectedStickers,
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(promptText, style: text.promptText),
+                  const SizedBox(height: AppSpacing.lg),
+                  if (!hasSelectedImage) ...[
+                    ElevatedButton.icon(
+                      onPressed: _showImageSourcePicker,
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      label: const Text('add a photo'),
                     ),
-                  ),
-                ),
-              const SizedBox(height: AppSpacing.md),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenHorizontal,
-                ),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    borderRadius: AppRadius.large,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        _mode == UploadMode.photo
-                            ? hasSelectedImage
-                                  ? 'your glimmer'
-                                  : 'capture today’s glimmer'
-                            : 'write today’s glimmer',
-                        textAlign: TextAlign.center,
-                        style: text.screenTitle,
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'take a photo or choose one from your gallery',
+                      textAlign: TextAlign.center,
+                      style: text.meta.copyWith(
+                        color: colors.onSurface.withValues(alpha: 0.68),
                       ),
-                      const SizedBox(height: AppSpacing.xl),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.08),
-                          borderRadius: AppRadius.medium,
+                    ),
+                  ] else ...[
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest.withValues(
+                          alpha: 0.45,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'today’s prompt',
-                              style: text.label.copyWith(color: colors.primary),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(prompt.text, style: text.promptText),
-                          ],
-                        ),
+                        borderRadius: AppRadius.medium,
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      if (_mode == UploadMode.photo)
-                        if (!hasSelectedImage) ...[
-                          ElevatedButton.icon(
-                            onPressed: _showImageSourcePicker,
-                            icon: const Icon(
-                              Icons.add_photo_alternate_outlined,
-                            ),
-                            label: const Text('add a photo'),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            'take a photo or choose one from your gallery',
-                            textAlign: TextAlign.center,
-                            style: text.meta.copyWith(
-                              color: colors.onSurface.withValues(alpha: 0.68),
-                            ),
-                          ),
-                        ] else ...[
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text('add a caption', style: text.cardTitle),
                           const SizedBox(height: AppSpacing.xs),
                           TextField(
@@ -519,86 +520,157 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
                             maxLines: 4,
                             maxLength: captionLimit,
                             textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(
+                            decoration: const InputDecoration(
                               hintText: 'write something about your glimmer...',
-                              filled: true,
-                              fillColor: colors.surfaceContainerHighest
-                                  .withValues(alpha: 0.5),
-                              border: const OutlineInputBorder(
-                                borderRadius: AppRadius.medium,
-                                borderSide: BorderSide.none,
-                              ),
-                              enabledBorder: const OutlineInputBorder(
-                                borderRadius: AppRadius.medium,
-                                borderSide: BorderSide.none,
-                              ),
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.md),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: _showImageSourcePicker,
-                                  icon: const Icon(Icons.swap_horiz),
-                                  label: const Text('change'),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  onPressed: _confirmPhotoGlimmer,
-                                  icon: const Icon(Icons.auto_awesome),
-                                  label: const Text('share'),
-                                ),
-                              ),
-                            ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _showImageSourcePicker,
+                            icon: const Icon(Icons.swap_horiz),
+                            label: const Text('change'),
                           ),
-                        ]
-                      else ...[
-                        TextGlimmerControls(
-                          textController: _textGlimmerController,
-                          selectedBackground: _selectedBackground,
-                          selectedFont: _selectedFont,
-                          fontSize: _fontSize,
-                          textAlign: _textAlign,
-                          selectedStickers: _selectedStickers,
-                          onBackgroundChanged: (value) {
-                            setState(() {
-                              _selectedBackground = value;
-                            });
-                          },
-                          onFontChanged: (value) {
-                            setState(() {
-                              _selectedFont = value;
-                            });
-                          },
-                          onFontSizeChanged: (value) {
-                            setState(() {
-                              _fontSize = value;
-                            });
-                          },
-                          onTextAlignChanged: (value) {
-                            setState(() {
-                              _textAlign = value;
-                            });
-                          },
-                          onStickerToggled: _toggleSticker,
                         ),
-                        const SizedBox(height: AppSpacing.xl),
-                        ElevatedButton.icon(
-                          onPressed: _confirmTextGlimmer,
-                          icon: const Icon(Icons.auto_awesome),
-                          label: const Text('share text glimmer'),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _confirmPhotoGlimmer,
+                            icon: const Icon(Icons.auto_awesome),
+                            label: const Text('share'),
+                          ),
                         ),
                       ],
-                    ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTextMode(
+    BuildContext context,
+    TextTheme text,
+    ColorScheme colors,
+    String promptText,
+  ) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.screenHorizontal,
+      ),
+      child: Column(
+        children: [
+          Flexible(
+            flex: keyboardOpen ? 2 : 5,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 430,
+                  maxHeight: keyboardOpen ? 180 : 430,
+                ),
+                child: RepaintBoundary(
+                  key: _textCanvasKey,
+                  child: TextGlimmerCanvas(
+                    text: _textGlimmerController.text,
+                    background: _selectedBackground,
+                    font: _selectedFont,
+                    fontSize: _fontSize,
+                    textAlign: _textAlign,
+                    stickers: _selectedStickers,
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: AppSpacing.md),
+          Flexible(
+            flex: keyboardOpen ? 7 : 6,
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.largeValue),
+                ),
+              ),
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.xl,
+                  AppSpacing.xl,
+                  keyboardOpen ? AppSpacing.xl : AppSpacing.screenBottom + 10,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(promptText, style: text.promptText),
+                    const SizedBox(height: AppSpacing.lg),
+                    TextGlimmerControls(
+                      textController: _textGlimmerController,
+                      selectedBackground: _selectedBackground,
+                      selectedFont: _selectedFont,
+                      fontSize: _fontSize,
+                      textAlign: _textAlign,
+                      selectedStickers: _selectedStickers,
+                      selectedSection: _selectedEditorSection,
+                      onSectionChanged: (value) {
+                        setState(() {
+                          _selectedEditorSection = value;
+                        });
+                      },
+                      onBackgroundChanged: (value) {
+                        setState(() {
+                          _selectedBackground = value;
+                        });
+                      },
+                      onFontChanged: (value) {
+                        setState(() {
+                          _selectedFont = value;
+                        });
+                      },
+                      onFontSizeChanged: (value) {
+                        setState(() {
+                          _fontSize = value;
+                        });
+                      },
+                      onTextAlignChanged: (value) {
+                        setState(() {
+                          _textAlign = value;
+                        });
+                      },
+                      onStickerToggled: _toggleSticker,
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    ElevatedButton.icon(
+                      onPressed: _confirmTextGlimmer,
+                      icon: const Icon(Icons.auto_awesome),
+                      label: const Text('share text glimmer'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

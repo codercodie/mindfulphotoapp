@@ -5,6 +5,8 @@ import '../content/text_glimmer_options.dart';
 import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
 
+enum TextEditorSection { background, font, size, alignment, stickers }
+
 class TextGlimmerCanvas extends StatelessWidget {
   final String text;
   final TextGlimmerBackground background;
@@ -126,6 +128,8 @@ class TextGlimmerControls extends StatelessWidget {
   final double fontSize;
   final TextAlign textAlign;
   final List<String> selectedStickers;
+  final TextEditorSection selectedSection;
+  final ValueChanged<TextEditorSection> onSectionChanged;
   final ValueChanged<TextGlimmerBackground> onBackgroundChanged;
   final ValueChanged<TextGlimmerFont> onFontChanged;
   final ValueChanged<double> onFontSizeChanged;
@@ -140,6 +144,8 @@ class TextGlimmerControls extends StatelessWidget {
     required this.fontSize,
     required this.textAlign,
     required this.selectedStickers,
+    required this.selectedSection,
+    required this.onSectionChanged,
     required this.onBackgroundChanged,
     required this.onFontChanged,
     required this.onFontSizeChanged,
@@ -155,33 +161,89 @@ class TextGlimmerControls extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('your words', style: text.sectionTitle),
-        const SizedBox(height: AppSpacing.xs),
-        TextField(
-          controller: textController,
-          maxLines: 4,
-          maxLength: 180,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            hintText: 'what made you smile?',
-            filled: true,
-            fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.5),
-            contentPadding: const EdgeInsets.all(AppSpacing.md),
-            border: const OutlineInputBorder(
-              borderRadius: AppRadius.medium,
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: const OutlineInputBorder(
-              borderRadius: AppRadius.medium,
-              borderSide: BorderSide.none,
-            ),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+            borderRadius: AppRadius.medium,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: textController,
+                maxLines: 4,
+                maxLength: 60,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  filled: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text('background', style: text.sectionTitle),
-        const SizedBox(height: AppSpacing.sm),
         SizedBox(
-          height: 64,
+          height: 58,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _SectionButton(
+                icon: Icons.palette_outlined,
+                tooltip: 'background',
+                selected: selectedSection == TextEditorSection.background,
+                onTap: () => onSectionChanged(TextEditorSection.background),
+              ),
+              _SectionButton(
+                icon: Icons.text_fields,
+                tooltip: 'font',
+                selected: selectedSection == TextEditorSection.font,
+                onTap: () => onSectionChanged(TextEditorSection.font),
+              ),
+              _SectionButton(
+                icon: Icons.format_size,
+                tooltip: 'text size',
+                selected: selectedSection == TextEditorSection.size,
+                onTap: () => onSectionChanged(TextEditorSection.size),
+              ),
+              _SectionButton(
+                icon: Icons.format_align_center,
+                tooltip: 'alignment',
+                selected: selectedSection == TextEditorSection.alignment,
+                onTap: () => onSectionChanged(TextEditorSection.alignment),
+              ),
+              _SectionButton(
+                icon: Icons.emoji_emotions_outlined,
+                tooltip: 'stickers',
+                selected: selectedSection == TextEditorSection.stickers,
+                onTap: () => onSectionChanged(TextEditorSection.stickers),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          child: _sectionBody(context, text, colors),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionBody(
+    BuildContext context,
+    TextTheme text,
+    ColorScheme colors,
+  ) {
+    switch (selectedSection) {
+      case TextEditorSection.background:
+        return SizedBox(
+          key: const ValueKey('background'),
+          height: 66,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: textGlimmerBackgrounds.length,
@@ -190,133 +252,178 @@ class TextGlimmerControls extends StatelessWidget {
               final option = textGlimmerBackgrounds[index];
               final isSelected = option.id == selectedBackground.id;
 
-              return Semantics(
-                label: option.name,
-                selected: isSelected,
-                button: true,
-                child: InkWell(
-                  onTap: () {
-                    onBackgroundChanged(option);
-                  },
-                  borderRadius: AppRadius.medium,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    width: 64,
-                    decoration: BoxDecoration(
-                      gradient: option.isGradient
-                          ? LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: option.colors,
-                            )
-                          : null,
-                      color: option.colors.first,
-                      borderRadius: AppRadius.medium,
-                      border: Border.all(
-                        color: isSelected
-                            ? colors.primary
-                            : colors.onSurface.withValues(alpha: 0.14),
-                        width: isSelected ? 3 : 1,
-                      ),
-                    ),
-                    child: isSelected
-                        ? Icon(Icons.check, color: option.textColor)
+              return InkWell(
+                onTap: () => onBackgroundChanged(option),
+                borderRadius: AppRadius.medium,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: 66,
+                  decoration: BoxDecoration(
+                    gradient: option.isGradient
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: option.colors,
+                          )
                         : null,
+                    color: option.colors.first,
+                    borderRadius: AppRadius.medium,
+                    border: Border.all(
+                      color: isSelected
+                          ? colors.primary
+                          : colors.onSurface.withValues(alpha: 0.14),
+                      width: isSelected ? 3 : 1,
+                    ),
                   ),
+                  child: isSelected
+                      ? Icon(Icons.check, color: option.textColor)
+                      : null,
                 ),
               );
             },
           ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text('font', style: text.sectionTitle),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          children: textGlimmerFonts.map((option) {
-            return ChoiceChip(
-              label: Text(option.name),
-              selected: option.id == selectedFont.id,
-              onSelected: (_) {
-                onFontChanged(option);
-              },
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Row(
+        );
+
+      case TextEditorSection.font:
+        return SizedBox(
+          key: const ValueKey('font'),
+          height: 48,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: textGlimmerFonts.length,
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
+            itemBuilder: (context, index) {
+              final option = textGlimmerFonts[index];
+              return ChoiceChip(
+                label: Text(option.name),
+                selected: option.id == selectedFont.id,
+                onSelected: (_) => onFontChanged(option),
+              );
+            },
+          ),
+        );
+
+      case TextEditorSection.size:
+        return Row(
+          key: const ValueKey('size'),
           children: [
-            Expanded(child: Text('text size', style: text.sectionTitle)),
+            const Icon(Icons.text_decrease),
+            Expanded(
+              child: Slider(
+                min: 20,
+                max: 42,
+                divisions: 11,
+                value: fontSize,
+                label: fontSize.round().toString(),
+                onChanged: onFontSizeChanged,
+              ),
+            ),
+            const Icon(Icons.text_increase),
+            const SizedBox(width: AppSpacing.xs),
             Text(
               fontSize.round().toString(),
               style: text.label.copyWith(color: colors.primary),
             ),
           ],
-        ),
-        Slider(
-          min: 20,
-          max: 42,
-          divisions: 11,
-          value: fontSize,
-          label: fontSize.round().toString(),
-          onChanged: onFontSizeChanged,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text('alignment', style: text.sectionTitle),
-        const SizedBox(height: AppSpacing.sm),
-        SegmentedButton<TextAlign>(
-          segments: const [
-            ButtonSegment(
-              value: TextAlign.left,
-              icon: Icon(Icons.format_align_left),
-              label: Text('left'),
-            ),
-            ButtonSegment(
-              value: TextAlign.center,
-              icon: Icon(Icons.format_align_center),
-              label: Text('centre'),
-            ),
-            ButtonSegment(
-              value: TextAlign.right,
-              icon: Icon(Icons.format_align_right),
-              label: Text('right'),
-            ),
-          ],
-          selected: {textAlign},
-          onSelectionChanged: (selection) {
-            onTextAlignChanged(selection.first);
-          },
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Row(
-          children: [
-            Expanded(child: Text('stickers', style: text.sectionTitle)),
-            Text(
-              '${selectedStickers.length}/4',
-              style: text.label.copyWith(color: colors.primary),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          children: textGlimmerStickers.map((sticker) {
-            final selected = selectedStickers.contains(sticker);
+        );
 
-            return FilterChip(
-              showCheckmark: false,
-              selected: selected,
-              avatar: Text(sticker),
-              label: const SizedBox.shrink(),
-              onSelected: (_) {
-                onStickerToggled(sticker);
-              },
-            );
-          }).toList(),
+      case TextEditorSection.alignment:
+        return Center(
+          key: const ValueKey('alignment'),
+          child: SegmentedButton<TextAlign>(
+            showSelectedIcon: true,
+            segments: const [
+              ButtonSegment(
+                value: TextAlign.left,
+                icon: Icon(Icons.format_align_left),
+              ),
+              ButtonSegment(
+                value: TextAlign.center,
+                icon: Icon(Icons.format_align_center),
+              ),
+              ButtonSegment(
+                value: TextAlign.right,
+                icon: Icon(Icons.format_align_right),
+              ),
+            ],
+            selected: {textAlign},
+            onSelectionChanged: (selection) {
+              onTextAlignChanged(selection.first);
+            },
+          ),
+        );
+
+      case TextEditorSection.stickers:
+        return SizedBox(
+          key: const ValueKey('stickers'),
+          height: 48,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: textGlimmerStickers.length,
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
+            itemBuilder: (context, index) {
+              final sticker = textGlimmerStickers[index];
+              final selected = selectedStickers.contains(sticker);
+
+              return FilterChip(
+                showCheckmark: false,
+                selected: selected,
+                avatar: Text(sticker),
+                label: const SizedBox.shrink(),
+                onSelected: (_) => onStickerToggled(sticker),
+              );
+            },
+          ),
+        );
+    }
+  }
+}
+
+class _SectionButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SectionButton({
+    required this.icon,
+    required this.tooltip,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.xs),
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadius.medium,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            width: 58,
+            decoration: BoxDecoration(
+              color: selected
+                  ? colors.primary.withValues(alpha: 0.16)
+                  : colors.surface,
+              borderRadius: AppRadius.medium,
+              border: Border.all(
+                color: selected
+                    ? colors.primary
+                    : colors.onSurface.withValues(alpha: 0.14),
+              ),
+            ),
+            child: Icon(
+              icon,
+              color: selected ? colors.primary : colors.onSurface,
+            ),
+          ),
         ),
-      ],
+      ),
     );
   }
 }

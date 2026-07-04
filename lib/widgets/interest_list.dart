@@ -9,6 +9,7 @@ class InterestList extends StatelessWidget {
   final int? maxItems;
   final String emptyText;
   final WrapAlignment alignment;
+  final bool scrollHorizontally;
 
   const InterestList({
     super.key,
@@ -16,6 +17,7 @@ class InterestList extends StatelessWidget {
     this.maxItems,
     this.emptyText = 'no interests selected',
     this.alignment = WrapAlignment.start,
+    this.scrollHorizontally = true,
   });
 
   @override
@@ -44,20 +46,35 @@ class InterestList extends StatelessWidget {
         ? interests
         : interests.take(maxItems!).toList();
 
-    return Wrap(
-      alignment: alignment,
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
-      children: visibleInterests.map((interest) {
-        return Chip(
-          visualDensity: VisualDensity.compact,
-          backgroundColor: colors.surface,
-          side: BorderSide(color: colors.onSurface.withValues(alpha: 0.16)),
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
-          avatar: Text(interest.emoji),
-          label: Text(interest.id, style: text.appBody),
-        );
-      }).toList(),
+    final chips = visibleInterests.map((interest) {
+      return Chip(
+        visualDensity: VisualDensity.compact,
+        backgroundColor: colors.surface,
+        side: BorderSide(color: colors.onSurface.withValues(alpha: 0.16)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
+        avatar: Text(interest.emoji),
+        label: Text(interest.id, style: text.appBody),
+      );
+    }).toList();
+
+    if (!scrollHorizontally) {
+      return Wrap(
+        alignment: alignment,
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
+        children: chips,
+      );
+    }
+
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: chips.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
+        itemBuilder: (_, index) => chips[index],
+      ),
     );
   }
 }

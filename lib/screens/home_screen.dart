@@ -34,7 +34,7 @@ class HomeScreen extends ConsumerWidget {
 
     final followingPosts = visiblePosts.where((post) {
       return post.authorId == currentUser.id ||
-          currentUser.followingIds.contains(post.authorId);
+          currentUser.friendIds.contains(post.authorId);
     }).toList();
 
     final suggestedUsers =
