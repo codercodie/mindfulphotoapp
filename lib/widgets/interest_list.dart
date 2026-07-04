@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../content/interests.dart';
+import '../theme/app_design.dart';
+import '../theme/text_styles.dart';
 
 class InterestList extends StatelessWidget {
   final List<String> interestIds;
@@ -19,6 +21,7 @@ class InterestList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
 
     final interests = interestIds
         .map(interestById)
@@ -30,7 +33,9 @@ class InterestList extends StatelessWidget {
         child: Text(
           emptyText,
           textAlign: TextAlign.center,
-          style: TextStyle(color: colors.onSurface.withValues(alpha: 0.55)),
+          style: text.appBody.copyWith(
+            color: colors.onSurface.withValues(alpha: 0.68),
+          ),
         ),
       );
     }
@@ -41,15 +46,16 @@ class InterestList extends StatelessWidget {
 
     return Wrap(
       alignment: alignment,
-      spacing: 7,
-      runSpacing: 7,
+      spacing: AppSpacing.xs,
+      runSpacing: AppSpacing.xs,
       children: visibleInterests.map((interest) {
         return Chip(
           visualDensity: VisualDensity.compact,
-          backgroundColor: colors.surface.withValues(alpha: 0.85),
+          backgroundColor: colors.surface,
           side: BorderSide(color: colors.onSurface.withValues(alpha: 0.16)),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.small),
           avatar: Text(interest.emoji),
-          label: Text(interest.id),
+          label: Text(interest.id, style: text.appBody),
         );
       }).toList(),
     );

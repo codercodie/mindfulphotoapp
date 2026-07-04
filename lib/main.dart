@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'screens/home_screen.dart';
 // import 'screens/corners_screen.dart';
 import 'screens/profile_screen.dart';
-import 'screens/camera_screen.dart';
+import 'screens/upload_screen.dart';
 import 'theme/build_theme.dart';
 import 'state/active_theme_provider.dart';
 
@@ -41,7 +41,7 @@ class _MainNavigationState extends State<MainNavigation> {
   Widget build(BuildContext context) {
     final screens = [
       const HomeScreen(),
-      CameraScreen(
+      UploadScreen(
         onGlimmerSaved: () {
           setState(() {
             selectedIndex = 0;
@@ -69,8 +69,13 @@ class _MainNavigationState extends State<MainNavigation> {
             label: 'home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.add_outlined, size: 31),
-            selectedIcon: Icon(Icons.add, size: 31),
+            icon: Icon(Icons.notifications_outlined),
+            selectedIcon: Icon(Icons.notifications),
+            label: 'notifications',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.add_outlined),
+            selectedIcon: Icon(Icons.add),
             label: 'add glimmer',
           ),
           // NavigationDestination(

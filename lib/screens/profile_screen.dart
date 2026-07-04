@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/post_store.dart';
 import '../state/profile_store.dart';
 import '../state/user_directory.dart';
+import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
 import '../widgets/feed_card.dart';
 import '../widgets/interest_list.dart';
@@ -31,6 +32,7 @@ class ProfileScreen extends ConsumerWidget {
     }
 
     final isCurrentUser = profile.id == currentUser.id;
+
     final displayedInterestIds = isCurrentUser
         ? profile.interestIds
         : profile.interestIds.where(currentUser.interestIds.contains).toList();
@@ -40,10 +42,12 @@ class ProfileScreen extends ConsumerWidget {
     const interestPreviewLimit = 5;
 
     final hasMoreInterests = displayedInterestIds.length > interestPreviewLimit;
+
     final profilePosts = ref.watch(postsByUserProvider(profile.id));
 
     final hasPronouns =
         profile.pronouns != null && profile.pronouns!.trim().isNotEmpty;
+
     final hasBio = profile.bio!.trim().isNotEmpty;
 
     final glimmerCount = profilePosts.length;
@@ -52,14 +56,8 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: userId != null,
-        titleSpacing: 20,
-        title: Text(
-          '@${profile.username}',
-          style: text.quicksandHeading.copyWith(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        titleSpacing: AppSpacing.screenHorizontal,
+        title: Text('@${profile.username}', style: text.screenTitle),
         actions: [
           if (isCurrentUser) ...[
             IconButton(
@@ -88,56 +86,46 @@ class ProfileScreen extends ConsumerWidget {
               },
               icon: const Icon(Icons.person_add_outlined),
             ),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.xs),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 5, 20, 100),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenHorizontal,
+          AppSpacing.xs,
+          AppSpacing.screenHorizontal,
+          AppSpacing.screenBottom,
+        ),
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               ProfileAvatar(imagePath: profile.profileImagePath, radius: 46),
-              const SizedBox(width: 18),
+              const SizedBox(width: AppSpacing.lg),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            profile.displayName,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.quicksandHeading.copyWith(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                      ],
+                    Text(
+                      profile.displayName,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.screenTitle,
                     ),
                     if (hasPronouns) ...[
-                      const SizedBox(height: 3),
+                      const SizedBox(height: AppSpacing.xs / 2),
                       Text(
                         profile.pronouns!,
-                        style: text.quicksandSmall.copyWith(
-                          fontSize: 16,
+                        style: text.appBody.copyWith(
                           color: colors.onSurface.withValues(alpha: 0.68),
                         ),
                       ),
                     ],
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       '$glimmerCount $glimmerLabel',
-                      style: text.quicksandSmall.copyWith(
-                        fontSize: 14,
-                        color: colors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: text.label.copyWith(color: colors.primary),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.sm),
                     Row(
                       children: [
                         ProfileStat(
@@ -160,28 +148,16 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
           if (hasBio) ...[
-            const SizedBox(height: 10),
-            Text(
-              profile.bio!.trim(),
-              style: text.quicksandBody.copyWith(fontSize: 14, height: 1.35),
-            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(profile.bio!.trim(), style: text.appBody),
           ],
           if (displayedInterestIds.isNotEmpty) ...[
-            const SizedBox(height: 20),
-
+            const SizedBox(height: AppSpacing.lg),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                  child: Text(
-                    interestHeading,
-                    style: text.quicksandHeading.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: Text(interestHeading, style: text.sectionTitle),
                 ),
-
                 if (hasMoreInterests)
                   TextButton(
                     onPressed: () {
@@ -195,25 +171,24 @@ class ProfileScreen extends ConsumerWidget {
                   ),
               ],
             ),
-
-            const SizedBox(height: 5),
-
+            const SizedBox(height: AppSpacing.xs),
             InterestList(
               interestIds: displayedInterestIds,
               maxItems: interestPreviewLimit,
               alignment: WrapAlignment.center,
             ),
           ],
-          const SizedBox(height: 15),
+          const SizedBox(height: AppSpacing.xl),
+          Text('glimmers', style: text.sectionTitle),
+          const SizedBox(height: AppSpacing.sm),
           if (profilePosts.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 28),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
               child: Center(
                 child: Text(
-                  'no posts yet 🥺',
+                  'no glimmers yet',
                   textAlign: TextAlign.center,
-                  style: text.quicksandBody.copyWith(
-                    fontSize: 15,
+                  style: text.appBody.copyWith(
                     color: colors.onSurface.withValues(alpha: 0.68),
                   ),
                 ),
@@ -222,7 +197,7 @@ class ProfileScreen extends ConsumerWidget {
           else
             ...profilePosts.map(
               (post) => Padding(
-                padding: const EdgeInsets.only(bottom: 18),
+                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                 child: FeedCard(post: post),
               ),
             ),
@@ -251,7 +226,12 @@ class ProfileScreen extends ConsumerWidget {
               maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.7,
             ),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenHorizontal,
+                AppSpacing.xs,
+                AppSpacing.screenHorizontal,
+                AppSpacing.xl,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -259,12 +239,9 @@ class ProfileScreen extends ConsumerWidget {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: text.quicksandHeading.copyWith(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: text.sectionTitle,
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: AppSpacing.lg),
                   InterestList(
                     interestIds: interestIds,
                     alignment: WrapAlignment.center,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../content/interests.dart';
+import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
 
 class InterestSelectionScreen extends StatefulWidget {
@@ -30,6 +31,7 @@ class _InterestSelectionScreenState extends State<InterestSelectionScreen> {
 
     if (!isSelected && _selectedInterestIds.length >= maximumInterests) {
       final messenger = ScaffoldMessenger.of(context);
+
       messenger.clearSnackBars();
       messenger.showSnackBar(
         const SnackBar(
@@ -52,6 +54,7 @@ class _InterestSelectionScreenState extends State<InterestSelectionScreen> {
   void _saveInterests() {
     if (_selectedInterestIds.length < minimumInterests) {
       final messenger = ScaffoldMessenger.of(context);
+
       messenger.clearSnackBars();
       messenger.showSnackBar(
         const SnackBar(
@@ -69,49 +72,43 @@ class _InterestSelectionScreenState extends State<InterestSelectionScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+
     final enoughSelected = _selectedInterestIds.length >= minimumInterests;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('your interests', style: text.quicksandHeading),
-      ),
+      appBar: AppBar(title: Text('your interests', style: text.screenTitle)),
       body: SafeArea(
         top: false,
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenHorizontal,
+                  AppSpacing.lg,
+                  AppSpacing.screenHorizontal,
+                  AppSpacing.xl,
+                ),
                 children: [
+                  Text('what catches your interest?', style: text.screenTitle),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'what catches your interest?',
-                    style: text.quicksandHeading.copyWith(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    'choose at least 3 so we can suggest people '
-                    'you might enjoy following.',
-                    style: text.quicksandBody.copyWith(
+                    'choose at least 3 so we can suggest '
+                    'people you might enjoy following.',
+                    style: text.appBody.copyWith(
                       color: colors.onSurface.withValues(alpha: 0.68),
-                      height: 1.35,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpacing.md),
                   Text(
                     '${_selectedInterestIds.length}/'
                     '$maximumInterests selected',
-                    style: text.quicksandSmall.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: text.label.copyWith(color: colors.primary),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: AppSpacing.xl),
                   Wrap(
-                    spacing: 9,
-                    runSpacing: 10,
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.sm,
                     children: interestOptions.map((interest) {
                       final isSelected = _selectedInterestIds.contains(
                         interest.id,
@@ -127,7 +124,7 @@ class _InterestSelectionScreenState extends State<InterestSelectionScreen> {
                         },
                         selectedColor: colors.primary,
                         backgroundColor: colors.surface,
-                        labelStyle: text.quicksandBody.copyWith(
+                        labelStyle: text.appBody.copyWith(
                           color: isSelected
                               ? colors.onPrimary
                               : colors.onSurface,
@@ -135,11 +132,14 @@ class _InterestSelectionScreenState extends State<InterestSelectionScreen> {
                         side: BorderSide(
                           color: isSelected
                               ? colors.primary
-                              : colors.onSurface.withValues(alpha: 0.28),
+                              : colors.onSurface.withValues(alpha: 0.16),
+                        ),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadius.small,
                         ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
-                          vertical: 9,
+                          vertical: 8,
                         ),
                       );
                     }).toList(),
@@ -147,21 +147,29 @@ class _InterestSelectionScreenState extends State<InterestSelectionScreen> {
                 ],
               ),
             ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              decoration: BoxDecoration(
-                color: colors.surface.withValues(alpha: 0.96),
-                border: Border(
-                  top: BorderSide(
-                    color: colors.onSurface.withValues(alpha: 0.06),
+            SafeArea(
+              top: false,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screenHorizontal,
+                  AppSpacing.sm,
+                  AppSpacing.screenHorizontal,
+                  AppSpacing.md,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  border: Border(
+                    top: BorderSide(
+                      color: colors.onSurface.withValues(alpha: 0.06),
+                    ),
                   ),
                 ),
-              ),
-              child: ElevatedButton(
-                onPressed: enoughSelected ? _saveInterests : null,
-                child: Text(
-                  enoughSelected ? 'save interests' : 'choose at least 3',
+                child: ElevatedButton(
+                  onPressed: enoughSelected ? _saveInterests : null,
+                  child: Text(
+                    enoughSelected ? 'save interests' : 'choose at least 3',
+                  ),
                 ),
               ),
             ),

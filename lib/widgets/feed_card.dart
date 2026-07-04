@@ -2,27 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/post.dart';
+import '../models/reaction.dart';
+import '../state/app_settings_store.dart';
+import '../state/post_store.dart';
+import '../state/profile_store.dart';
 import '../state/user_directory.dart';
+import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
+import 'post_image.dart';
+import 'post_options_button.dart';
 import 'profile_avatar.dart';
 import 'reaction_chip.dart';
-import 'post_image.dart';
-
-import '../models/reaction.dart';
-import '../state/post_store.dart';
-import '../state/app_settings_store.dart';
-import '../state/profile_store.dart';
-import 'post_options_button.dart';
 
 class FeedCard extends ConsumerWidget {
   final Post post;
   final VoidCallback? onAuthorTap;
 
+  const FeedCard({super.key, required this.post, this.onAuthorTap});
+
   void _showReactionLimitBar(BuildContext context) {
     final messenger = ScaffoldMessenger.of(context);
 
     messenger.clearSnackBars();
-
     messenger.showSnackBar(
       const SnackBar(
         content: Text('you can select up to five reactions.'),
@@ -30,8 +31,6 @@ class FeedCard extends ConsumerWidget {
       ),
     );
   }
-
-  const FeedCard({super.key, required this.post, this.onAuthorTap});
 
   Future<void> _showReactionPicker(BuildContext context, WidgetRef ref) async {
     final selectedReactions = Set<Reaction>.from(post.currentUserReactions);
@@ -44,7 +43,7 @@ class FeedCard extends ConsumerWidget {
           .setUserReactions(post.id, Set<Reaction>.from(selectedReactions));
     }
 
-    final result = await showModalBottomSheet<Set<Reaction>>(
+    await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -61,7 +60,12 @@ class FeedCard extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenHorizontal,
+                        AppSpacing.xs,
+                        AppSpacing.screenHorizontal,
+                        AppSpacing.lg,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -70,33 +74,30 @@ class FeedCard extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   'choose reactions',
-                                  style: text.quicksandHeading.copyWith(
-                                    fontSize: 20,
-                                  ),
+                                  style: text.sectionTitle,
                                 ),
                               ),
                               Text(
                                 '${selectedReactions.length}/5',
-                                style: text.quicksandSmall.copyWith(
+                                style: text.label.copyWith(
                                   color: colors.onSurface.withValues(
-                                    alpha: 0.6,
+                                    alpha: 0.68,
                                   ),
-                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.xs),
                           Text(
                             'select up to five reactions.',
-                            style: text.quicksandSmall.copyWith(
-                              color: colors.onSurface.withValues(alpha: 0.6),
+                            style: text.meta.copyWith(
+                              color: colors.onSurface.withValues(alpha: 0.68),
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: AppSpacing.lg),
                           Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
                             children: Reaction.values.map((reaction) {
                               final isSelected = selectedReactions.contains(
                                 reaction,
@@ -108,7 +109,6 @@ class FeedCard extends ConsumerWidget {
                                     setSheetState(() {
                                       selectedReactions.remove(reaction);
                                     });
-
                                     saveSelections();
                                     return;
                                   }
@@ -150,22 +150,21 @@ class FeedCard extends ConsumerWidget {
                                   setSheetState(() {
                                     selectedReactions.add(reaction);
                                   });
-
                                   saveSelections();
                                 },
-                                borderRadius: BorderRadius.circular(18),
+                                borderRadius: AppRadius.medium,
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 150),
                                   width: 92,
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 12,
+                                    horizontal: AppSpacing.xs,
+                                    vertical: AppSpacing.sm,
                                   ),
                                   decoration: BoxDecoration(
                                     color: isSelected
                                         ? colors.primary.withValues(alpha: 0.16)
                                         : colors.surface,
-                                    borderRadius: BorderRadius.circular(18),
+                                    borderRadius: AppRadius.medium,
                                     border: Border.all(
                                       color: isSelected
                                           ? colors.primary
@@ -180,13 +179,13 @@ class FeedCard extends ConsumerWidget {
                                         reaction.emoji,
                                         style: const TextStyle(fontSize: 28),
                                       ),
-                                      const SizedBox(height: 5),
+                                      const SizedBox(height: AppSpacing.xs),
                                       Text(
                                         reaction.label,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(fontSize: 11),
+                                        style: text.meta,
                                       ),
                                     ],
                                   ),
@@ -198,12 +197,15 @@ class FeedCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-
-                  // Fixed action row above Android navigation
                   SafeArea(
                     top: false,
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenHorizontal,
+                        AppSpacing.sm,
+                        AppSpacing.screenHorizontal,
+                        AppSpacing.md,
+                      ),
                       decoration: BoxDecoration(
                         color: colors.surface,
                         border: Border(
@@ -221,7 +223,6 @@ class FeedCard extends ConsumerWidget {
                                     setSheetState(() {
                                       selectedReactions.clear();
                                     });
-
                                     saveSelections();
                                   },
                             child: const Text('clear'),
@@ -244,22 +245,19 @@ class FeedCard extends ConsumerWidget {
         );
       },
     );
-
-    if (result == null) {
-      return;
-    }
-
-    ref.read(postStoreProvider.notifier).setUserReactions(post.id, result);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+
     final showReactionCounts = ref.watch(
       appSettingsProvider.select((settings) => settings.showReactionCounts),
     );
+
     final author = ref.watch(userByIdProvider(post.authorId));
+
     final currentUser = ref.watch(profileStoreProvider);
 
     if (author == null) {
@@ -267,39 +265,37 @@ class FeedCard extends ConsumerWidget {
     }
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.large),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // User information
             InkWell(
               onTap: onAuthorTap,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppRadius.small,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.xs / 2,
+                ),
                 child: Row(
                   children: [
                     ProfileAvatar(
                       imagePath: author.profileImagePath,
                       radius: 22,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            author.displayName,
-                            style: text.body.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                          Text(author.displayName, style: text.cardTitle),
                           Text(
                             '@${author.username}',
-                            style: text.small.copyWith(
-                              color: colors.onSurface.withValues(alpha: 0.6),
+                            style: text.meta.copyWith(
+                              color: colors.onSurface.withValues(alpha: 0.68),
                             ),
                           ),
                         ],
@@ -315,50 +311,37 @@ class FeedCard extends ConsumerWidget {
                 ),
               ),
             ),
-
-            const SizedBox(height: 16),
-
-            // Prompt
+            const SizedBox(height: AppSpacing.md),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: colors.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: AppRadius.medium,
               ),
-              child: Text(
-                post.prompt,
-                style: text.prompt.copyWith(fontSize: 14, height: 1.15),
-              ),
+              child: Text(post.prompt, style: text.appBodyStrong),
             ),
-
-            const SizedBox(height: 14),
-
-            // Image
+            const SizedBox(height: AppSpacing.md),
             PostImage(imagePath: post.imagePath),
-
-            const SizedBox(height: 14),
-
-            Text(post.caption, style: text.body),
-
-            const SizedBox(height: 12),
-
+            const SizedBox(height: AppSpacing.md),
+            if (post.caption.trim().isNotEmpty)
+              Text(post.caption, style: text.appBody),
+            if (post.caption.trim().isNotEmpty)
+              const SizedBox(height: AppSpacing.sm),
             Text(
               _formatDate(post.createdAt),
-              style: text.small.copyWith(
-                color: colors.onSurface.withValues(alpha: 0.6),
+              style: text.meta.copyWith(
+                color: colors.onSurface.withValues(alpha: 0.68),
               ),
             ),
-
-            const SizedBox(height: 12),
-
+            const SizedBox(height: AppSpacing.sm),
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
                     children: post.reactions.entries.map((entry) {
                       return ReactionChip(
                         reaction: entry.key,
@@ -391,7 +374,7 @@ class FeedCard extends ConsumerWidget {
                     }).toList(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.xs),
                 IconButton(
                   tooltip: post.currentUserReactions.isEmpty
                       ? 'add reactions'
@@ -423,20 +406,21 @@ class FeedCard extends ConsumerWidget {
 
   String _formatDate(DateTime date) {
     const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
+      'jan',
+      'feb',
+      'mar',
+      'apr',
+      'may',
+      'jun',
+      'jul',
+      'aug',
+      'sep',
+      'oct',
+      'nov',
+      'dec',
     ];
 
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+    return '${months[date.month - 1]} '
+        '${date.day}, ${date.year}';
   }
 }

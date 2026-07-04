@@ -10,10 +10,18 @@ import 'package:path_provider/path_provider.dart';
 import '../models/user_profile.dart';
 import '../state/profile_store.dart';
 import '../state/user_directory.dart';
+import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
 import '../widgets/interest_list.dart';
 import '../widgets/profile_avatar.dart';
 import 'interest_selection_screen.dart';
+
+class ProfileLimits {
+  static const int displayName = 30;
+  static const int username = 20;
+  static const int pronouns = 25;
+  static const int bio = 200;
+}
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -44,7 +52,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _usernameController = TextEditingController(text: profile.username);
     _pronounsController = TextEditingController(text: profile.pronouns ?? '');
     _bioController = TextEditingController(text: profile.bio);
-    _selectedInterestIds = List.from(profile.interestIds);
+    _selectedInterestIds = List<String>.from(profile.interestIds);
   }
 
   bool _isUsernameTaken({
@@ -79,13 +87,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       compressQuality: 90,
       uiSettings: [
         AndroidUiSettings(
-          toolbarTitle: 'Crop profile photo',
+          toolbarTitle: 'crop profile photo',
           initAspectRatio: CropAspectRatioPreset.square,
           lockAspectRatio: true,
           aspectRatioPresets: [CropAspectRatioPreset.square],
         ),
         IOSUiSettings(
-          title: 'Crop profile photo',
+          title: 'crop profile photo',
           aspectRatioLockEnabled: true,
           resetAspectRatioEnabled: false,
           aspectRatioPickerButtonHidden: true,
@@ -120,6 +128,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     });
   }
 
+  void _showValidationMessage(String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _saveProfile() {
     final profile = ref.read(profileStoreProvider);
     final users = ref.read(userDirectoryProvider);
@@ -130,52 +144,38 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final bio = _bioController.text.trim();
 
     if (displayName.isEmpty || username.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Display name and Username are required.'),
-        ),
-      );
+      _showValidationMessage('display name and username are required.');
       return;
     }
 
     if (displayName.length > ProfileLimits.displayName) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Display name cannot exceed ${ProfileLimits.displayName} characters.',
-          ),
-        ),
+      _showValidationMessage(
+        'display name cannot exceed '
+        '${ProfileLimits.displayName} characters.',
       );
       return;
     }
 
     if (username.length > ProfileLimits.username) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Username cannot exceed ${ProfileLimits.username} characters.',
-          ),
-        ),
+      _showValidationMessage(
+        'username cannot exceed '
+        '${ProfileLimits.username} characters.',
       );
       return;
     }
 
     if (pronouns.length > ProfileLimits.pronouns) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Pronouns cannot exceed ${ProfileLimits.pronouns} characters.',
-          ),
-        ),
+      _showValidationMessage(
+        'pronouns cannot exceed '
+        '${ProfileLimits.pronouns} characters.',
       );
       return;
     }
 
     if (bio.length > ProfileLimits.bio) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bio cannot exceed ${ProfileLimits.bio} characters.'),
-        ),
+      _showValidationMessage(
+        'bio cannot exceed '
+        '${ProfileLimits.bio} characters.',
       );
       return;
     }
@@ -187,11 +187,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     );
 
     if (usernameTaken) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('That must be a good username, it\'s already taken 🥲'),
-        ),
-      );
+      _showValidationMessage('that username is already taken.');
       return;
     }
 
@@ -226,60 +222,58 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text('Edit profile', style: text.quicksandHeading)),
+      appBar: AppBar(title: Text('edit profile', style: text.screenTitle)),
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenHorizontal,
+            AppSpacing.md,
+            AppSpacing.screenHorizontal,
+            AppSpacing.xl,
+          ),
           children: [
             Center(
               child: ProfileAvatar(imagePath: _profileImagePath, radius: 54),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.sm),
             Center(
               child: TextButton.icon(
                 onPressed: _changeProfilePhoto,
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text('Change photo'),
+                label: const Text('change photo'),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.xl),
             _ProfileField(
-              label: 'Display name',
+              label: 'display name',
               controller: _displayNameController,
-              maxChars: ProfileLimits.displayName,
+              maxLength: ProfileLimits.displayName,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             _ProfileField(
-              label: 'Username',
+              label: 'username',
               controller: _usernameController,
               prefixText: '@',
-              maxChars: ProfileLimits.username,
+              maxLength: ProfileLimits.username,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             _ProfileField(
-              label: 'Pronouns',
+              label: 'pronouns',
               controller: _pronounsController,
-              maxChars: ProfileLimits.pronouns,
+              maxLength: ProfileLimits.pronouns,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             _ProfileField(
-              label: 'Bio',
+              label: 'bio',
               controller: _bioController,
               maxLines: 6,
-              maxChars: ProfileLimits.bio,
+              maxLength: ProfileLimits.bio,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.xl),
             Row(
               children: [
-                Text(
-                  'Interests',
-                  style: text.quicksandHeading.copyWith(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const Spacer(),
+                Expanded(child: Text('interests', style: text.sectionTitle)),
                 TextButton.icon(
                   onPressed: () async {
                     final result = await Navigator.of(context)
@@ -300,20 +294,20 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     });
                   },
                   icon: const Icon(Icons.edit_outlined, size: 17),
-                  label: const Text('Edit'),
+                  label: const Text('edit'),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.xs),
             InterestList(
               interestIds: _selectedInterestIds,
-              emptyText: 'What are you interested in?',
+              emptyText: 'what are you interested in?',
               alignment: WrapAlignment.center,
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpacing.xxl),
             ElevatedButton(
               onPressed: _saveProfile,
-              child: const Text('Save changes'),
+              child: const Text('save changes'),
             ),
           ],
         ),
@@ -322,28 +316,19 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 }
 
-extension on TextEditingController {}
-
-class ProfileLimits {
-  static const int displayName = 30;
-  static const int username = 20;
-  static const int pronouns = 25;
-  static const int bio = 200;
-}
-
 class _ProfileField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
   final String? prefixText;
   final int maxLines;
-  final int? maxChars;
+  final int? maxLength;
 
   const _ProfileField({
     required this.label,
     required this.controller,
     this.prefixText,
     this.maxLines = 1,
-    this.maxChars,
+    this.maxLength,
   });
 
   @override
@@ -356,21 +341,26 @@ class _ProfileField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: text.quicksandSmall.copyWith(
-            color: colors.onSurface.withValues(alpha: 0.65),
-            fontWeight: FontWeight.w600,
+          style: text.label.copyWith(
+            color: colors.onSurface.withValues(alpha: 0.68),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.xs),
         TextField(
           controller: controller,
           maxLines: maxLines,
+          maxLength: maxLength,
           decoration: InputDecoration(
             prefixText: prefixText,
             filled: true,
             fillColor: colors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
+            contentPadding: const EdgeInsets.all(AppSpacing.md),
+            border: const OutlineInputBorder(
+              borderRadius: AppRadius.medium,
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: const OutlineInputBorder(
+              borderRadius: AppRadius.medium,
               borderSide: BorderSide.none,
             ),
           ),
