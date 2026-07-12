@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:spark/screens/notifications_screen.dart';
+import 'package:mymo/screens/notifications_screen.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';

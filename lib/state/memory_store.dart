@@ -1,3 +1,3 @@
-import 'package:spark/models/memory.dart';
+import 'package:mymo/models/memory.dart';
 
 List<Moment> memories = [];

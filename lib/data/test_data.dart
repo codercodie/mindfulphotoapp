@@ -1,4 +1,4 @@
-import 'package:spark/models/memory.dart' show Moment;
+import 'package:mymo/models/memory.dart' show Moment;
 
 const prompts = [
   "something that made you smile.",

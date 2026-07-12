@@ -7,6 +7,7 @@ import '../state/profile_store.dart';
 import '../theme/text_styles.dart';
 import '../theme/theme_pack.dart';
 import '../theme/themes.dart';
+import 'package:mymo/screens/blocks_smoke_test_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -185,6 +186,20 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           const SizedBox(height: 10),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.science_outlined, color: colors.primary),
+            title: const Text('Blocks smoke test'),
+            subtitle: const Text('Run a quick test of the AWS Blocks integration'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const BlocksSmokeTestScreen(),
+                ),
+              );
+            },
+          ),
         ],
       ),
     );

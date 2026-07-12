@@ -41,6 +41,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.13.1"
+  blocks_runtime:
+    dependency: "direct main"
+    description:
+      path: "native/dart/packages/blocks_runtime"
+      ref: HEAD
+      resolved-ref: "84bbf38cf9732f71bea4272a9cd9a9f504ede79c"
+      url: "https://github.com/aws-devtools-labs/aws-blocks.git"
+    source: git
+    version: "0.1.0"
   boolean_selector:
     dependency: transitive
     description:

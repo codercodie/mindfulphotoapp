@@ -11,8 +11,5 @@
       "import": "./client.js",
       "default": "./index.ts"
     }
-  },
-  "devDependencies": {
-    "@types/node": "^20.19.43"
   }
 }

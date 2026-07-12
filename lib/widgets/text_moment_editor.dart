@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:spark/theme/text_styles.dart';
+import 'package:mymo/theme/text_styles.dart';
 
 import '../content/text_moment_options.dart';
 import '../theme/app_design.dart';
