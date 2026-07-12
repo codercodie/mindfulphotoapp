@@ -33,7 +33,7 @@ class ProfileScreen extends ConsumerWidget {
     final friendshipStore = ref.read(friendshipStoreProvider.notifier);
 
     if (profile == null) {
-      return const Scaffold(body: Center(child: Text('profile not found')));
+      return const Scaffold(body: Center(child: Text('Profile not found')));
     }
 
     final isCurrentUser = profile.id == currentUser.id;
@@ -48,19 +48,15 @@ class ProfileScreen extends ConsumerWidget {
     final hasPendingRequest = pendingRequest != null;
     final requestIsIncoming = pendingRequest?.toUserId == currentUser.id;
 
-    final displayedInterestIds = isCurrentUser
-        ? profile.interestIds
+    final displayedInterestIds = profile.interestIds;
+
+    final commonInterestIds = isCurrentUser
+        ? const <String>[]
         : profile.interestIds.where(currentUser.interestIds.contains).toList();
-
-    final interestHeading = isCurrentUser ? 'interests' : 'common interests';
-
-    const interestPreviewLimit = 3;
-
-    final hasMoreInterests = displayedInterestIds.length > interestPreviewLimit;
 
     final profilePosts = ref.watch(postsByUserProvider(profile.id));
 
-    final profileFriendIds = _friendIdsForProfile(profile, friendshipStore);
+    final profileFriendIds = friendshipStore.friendIdsFor(profile.id);
 
     final profileFriends = _usersFromIds(profileFriendIds, userDirectory);
 
@@ -70,7 +66,7 @@ class ProfileScreen extends ConsumerWidget {
     final hasBio = profile.bio != null && profile.bio!.trim().isNotEmpty;
 
     final momentCount = profilePosts.length;
-    final momentLabel = momentCount == 1 ? 'moment' : 'moments';
+    final momentLabel = momentCount == 1 ? 'Moment' : 'Moments';
 
     return Scaffold(
       appBar: AppBar(
@@ -80,7 +76,7 @@ class ProfileScreen extends ConsumerWidget {
         actions: [
           if (isCurrentUser) ...[
             IconButton(
-              tooltip: 'edit profile',
+              tooltip: 'Edit profile',
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const EditProfileScreen()),
@@ -89,7 +85,7 @@ class ProfileScreen extends ConsumerWidget {
               icon: const Icon(Icons.edit_outlined),
             ),
             IconButton(
-              tooltip: 'settings',
+              tooltip: 'Settings',
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SettingsScreen()),
@@ -180,39 +176,47 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.md),
             Text(profile.bio!.trim(), style: text.appBody),
           ],
+          if (commonInterestIds.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Text('Common interests', style: text.sectionTitle),
+            const SizedBox(height: AppSpacing.xs),
+            InterestList(
+              interestIds: commonInterestIds,
+              scrollHorizontally: true,
+            ),
+          ],
           if (displayedInterestIds.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: [
-                Expanded(
-                  child: Text(interestHeading, style: text.sectionTitle),
+                Expanded(child: Text('Interests', style: text.sectionTitle)),
+                TextButton(
+                  onPressed: () {
+                    _showAllInterests(
+                      context,
+                      isCurrentUser
+                          ? 'Your interests'
+                          : '${profile.displayName}’s interests',
+                      displayedInterestIds,
+                    );
+                  },
+                  child: const Text('See all'),
                 ),
-                if (hasMoreInterests)
-                  TextButton(
-                    onPressed: () {
-                      _showAllInterests(
-                        context,
-                        isCurrentUser ? 'your interests' : 'common interests',
-                        displayedInterestIds,
-                      );
-                    },
-                    child: const Text('see all'),
-                  ),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
             InterestList(
               interestIds: displayedInterestIds,
-              maxItems: interestPreviewLimit,
+              scrollHorizontally: true,
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
           _FriendsSummaryRow(
-            title: 'friends',
+            title: 'Friends',
             friends: profileFriends,
             emptyText: isCurrentUser
-                ? 'no friends yet'
-                : 'no friends to show yet',
+                ? 'No friends yet'
+                : 'No friends to show yet',
           ),
           const SizedBox(height: AppSpacing.xl),
           Text('Moments', style: text.sectionTitle),
@@ -222,7 +226,7 @@ class ProfileScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
               child: Center(
                 child: Text(
-                  'no moments yet',
+                  'No moments yet',
                   textAlign: TextAlign.center,
                   style: text.appBody.copyWith(
                     color: colors.onSurface.withValues(alpha: 0.68),
@@ -497,7 +501,7 @@ class _FriendActionButton extends StatelessWidget {
       return OutlinedButton.icon(
         onPressed: onRemoveFriend,
         icon: const Icon(Icons.person_remove_outlined),
-        label: const Text('remove friend'),
+        label: const Text('Remove friend'),
       );
     }
 
@@ -507,7 +511,7 @@ class _FriendActionButton extends StatelessWidget {
           Expanded(
             child: OutlinedButton(
               onPressed: onDecline,
-              child: const Text('decline'),
+              child: const Text('Decline'),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -515,7 +519,7 @@ class _FriendActionButton extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: onAccept,
               icon: const Icon(Icons.check),
-              label: const Text('accept'),
+              label: const Text('Accept'),
             ),
           ),
         ],
@@ -526,24 +530,16 @@ class _FriendActionButton extends StatelessWidget {
       return OutlinedButton.icon(
         onPressed: null,
         icon: const Icon(Icons.hourglass_top),
-        label: const Text('request sent'),
+        label: const Text('Request sent'),
       );
     }
 
     return ElevatedButton.icon(
       onPressed: onAddFriend,
       icon: const Icon(Icons.person_add_outlined),
-      label: const Text('add friend'),
+      label: const Text('Add friend'),
     );
   }
-}
-
-Set<String> _friendIdsForProfile(
-  UserProfile profile,
-  FriendshipStore friendshipStore,
-) {
-  return {...profile.friendIds, ...friendshipStore.friendIdsFor(profile.id)}
-    ..remove(profile.id);
 }
 
 List<UserProfile> _usersFromIds(

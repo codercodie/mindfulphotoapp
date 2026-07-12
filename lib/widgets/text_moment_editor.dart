@@ -14,6 +14,7 @@ class TextMomentCanvas extends StatelessWidget {
   final double fontSize;
   final TextAlign textAlign;
   final List<String> stickers;
+  final double radius;
 
   const TextMomentCanvas({
     super.key,
@@ -23,6 +24,7 @@ class TextMomentCanvas extends StatelessWidget {
     required this.fontSize,
     required this.textAlign,
     required this.stickers,
+    this.radius = AppRadius.largeValue,
   });
 
   TextStyle _fontStyle() {
@@ -40,6 +42,11 @@ class TextMomentCanvas extends StatelessWidget {
         return GoogleFonts.comfortaa(textStyle: base);
       case 'patrick_hand':
         return GoogleFonts.patrickHand(textStyle: base);
+      case 'mymo_handwriting':
+        return base.copyWith(
+          fontFamily: 'MymoHandwriting',
+          fontWeight: FontWeight.normal,
+        );
       case 'quicksand':
       default:
         return GoogleFonts.quicksand(textStyle: base);
@@ -67,7 +74,7 @@ class TextMomentCanvas extends StatelessWidget {
     return AspectRatio(
       aspectRatio: 1,
       child: ClipRRect(
-        borderRadius: AppRadius.large,
+        borderRadius: BorderRadius.circular(radius),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: background.colors.first,
@@ -90,7 +97,7 @@ class TextMomentCanvas extends StatelessWidget {
               if (stickers.length > 3)
                 Positioned(right: 18, bottom: 18, child: _Sticker(stickers[3])),
               Padding(
-                padding: const EdgeInsets.all(44),
+                padding: const EdgeInsets.all(36),
                 child: Align(
                   alignment: _textAlignment(),
                   child: Text(
@@ -170,13 +177,16 @@ class TextMomentControls extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text('your words', style: text.cardTitle),
+              const SizedBox(height: AppSpacing.xs),
               TextField(
                 controller: textController,
-                maxLines: 4,
-                maxLength: 60,
+                maxLines: 3,
+                maxLength: 180,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
-                  filled: true,
+                  hintText: 'what made you smile?',
+                  filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -186,44 +196,10 @@ class TextMomentControls extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        SizedBox(
-          height: 58,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              _SectionButton(
-                icon: Icons.palette_outlined,
-                tooltip: 'background',
-                selected: selectedSection == TextEditorSection.background,
-                onTap: () => onSectionChanged(TextEditorSection.background),
-              ),
-              _SectionButton(
-                icon: Icons.text_fields,
-                tooltip: 'font',
-                selected: selectedSection == TextEditorSection.font,
-                onTap: () => onSectionChanged(TextEditorSection.font),
-              ),
-              _SectionButton(
-                icon: Icons.format_size,
-                tooltip: 'text size',
-                selected: selectedSection == TextEditorSection.size,
-                onTap: () => onSectionChanged(TextEditorSection.size),
-              ),
-              _SectionButton(
-                icon: Icons.format_align_center,
-                tooltip: 'alignment',
-                selected: selectedSection == TextEditorSection.alignment,
-                onTap: () => onSectionChanged(TextEditorSection.alignment),
-              ),
-              _SectionButton(
-                icon: Icons.emoji_emotions_outlined,
-                tooltip: 'stickers',
-                selected: selectedSection == TextEditorSection.stickers,
-                onTap: () => onSectionChanged(TextEditorSection.stickers),
-              ),
-            ],
-          ),
+        const SizedBox(height: AppSpacing.md),
+        _EditorDock(
+          selectedSection: selectedSection,
+          onSectionChanged: onSectionChanged,
         ),
         const SizedBox(height: AppSpacing.md),
         AnimatedSwitcher(
@@ -243,7 +219,7 @@ class TextMomentControls extends StatelessWidget {
       case TextEditorSection.background:
         return SizedBox(
           key: const ValueKey('background'),
-          height: 66,
+          height: 58,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: textMomentBackgrounds.length,
@@ -257,7 +233,7 @@ class TextMomentControls extends StatelessWidget {
                 borderRadius: AppRadius.medium,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
-                  width: 66,
+                  width: 58,
                   decoration: BoxDecoration(
                     gradient: option.isGradient
                         ? LinearGradient(
@@ -287,7 +263,7 @@ class TextMomentControls extends StatelessWidget {
       case TextEditorSection.font:
         return SizedBox(
           key: const ValueKey('font'),
-          height: 48,
+          height: 46,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: textMomentFonts.length,
@@ -331,7 +307,7 @@ class TextMomentControls extends StatelessWidget {
         return Center(
           key: const ValueKey('alignment'),
           child: SegmentedButton<TextAlign>(
-            showSelectedIcon: true,
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment(
                 value: TextAlign.left,
@@ -356,7 +332,7 @@ class TextMomentControls extends StatelessWidget {
       case TextEditorSection.stickers:
         return SizedBox(
           key: const ValueKey('stickers'),
-          height: 48,
+          height: 46,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: textMomentStickers.length,
@@ -379,13 +355,65 @@ class TextMomentControls extends StatelessWidget {
   }
 }
 
-class _SectionButton extends StatelessWidget {
+class _EditorDock extends StatelessWidget {
+  final TextEditorSection selectedSection;
+  final ValueChanged<TextEditorSection> onSectionChanged;
+
+  const _EditorDock({
+    required this.selectedSection,
+    required this.onSectionChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          _DockButton(
+            icon: Icons.palette_outlined,
+            tooltip: 'background',
+            selected: selectedSection == TextEditorSection.background,
+            onTap: () => onSectionChanged(TextEditorSection.background),
+          ),
+          _DockButton(
+            icon: Icons.text_fields,
+            tooltip: 'font',
+            selected: selectedSection == TextEditorSection.font,
+            onTap: () => onSectionChanged(TextEditorSection.font),
+          ),
+          _DockButton(
+            icon: Icons.format_size,
+            tooltip: 'text size',
+            selected: selectedSection == TextEditorSection.size,
+            onTap: () => onSectionChanged(TextEditorSection.size),
+          ),
+          _DockButton(
+            icon: Icons.format_align_center,
+            tooltip: 'alignment',
+            selected: selectedSection == TextEditorSection.alignment,
+            onTap: () => onSectionChanged(TextEditorSection.alignment),
+          ),
+          _DockButton(
+            icon: Icons.emoji_emotions_outlined,
+            tooltip: 'stickers',
+            selected: selectedSection == TextEditorSection.stickers,
+            onTap: () => onSectionChanged(TextEditorSection.stickers),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DockButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final bool selected;
   final VoidCallback onTap;
 
-  const _SectionButton({
+  const _DockButton({
     required this.icon,
     required this.tooltip,
     required this.selected,
@@ -405,7 +433,7 @@ class _SectionButton extends StatelessWidget {
           borderRadius: AppRadius.medium,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
-            width: 58,
+            width: 48,
             decoration: BoxDecoration(
               color: selected
                   ? colors.primary.withValues(alpha: 0.16)
@@ -419,6 +447,7 @@ class _SectionButton extends StatelessWidget {
             ),
             child: Icon(
               icon,
+              size: 21,
               color: selected ? colors.primary : colors.onSurface,
             ),
           ),

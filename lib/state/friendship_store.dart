@@ -9,19 +9,23 @@ final friendshipStoreProvider =
 
 class FriendshipState {
   final Set<String> acceptedFriendPairs;
+  final Set<String> removedFriendPairs;
   final List<FriendRequest> requests;
 
   const FriendshipState({
     required this.acceptedFriendPairs,
+    required this.removedFriendPairs,
     required this.requests,
   });
 
   FriendshipState copyWith({
     Set<String>? acceptedFriendPairs,
+    Set<String>? removedFriendPairs,
     List<FriendRequest>? requests,
   }) {
     return FriendshipState(
       acceptedFriendPairs: acceptedFriendPairs ?? this.acceptedFriendPairs,
+      removedFriendPairs: removedFriendPairs ?? this.removedFriendPairs,
       requests: requests ?? this.requests,
     );
   }
@@ -35,21 +39,26 @@ class FriendshipStore extends Notifier<FriendshipState> {
     final currentUser = ref.read(profileStoreProvider);
     final userDirectory = ref.read(userDirectoryProvider);
 
-    final acceptedPairs = {
-      for (final friendId in currentUser.friendIds)
-        _pairKey(currentUser.id, friendId),
+    final acceptedPairs = <String>{
+      for (final user in userDirectory.values)
+        for (final friendId in user.friendIds) _pairKey(user.id, friendId),
     };
 
     final demoRequester = userDirectory.values
         .where((user) => user.id != currentUser.id)
-        .where((user) => !currentUser.friendIds.contains(user.id))
         .where(
-          (user) => !acceptedPairs.contains(_pairKey(currentUser.id, user.id)),
+          (user) => !_areFriendsFromPairsOnly(
+            currentUser.id,
+            user.id,
+            acceptedPairs,
+            const {},
+          ),
         )
         .firstOrNull;
 
     return FriendshipState(
       acceptedFriendPairs: acceptedPairs,
+      removedFriendPairs: const {},
       requests: [
         if (demoRequester != null)
           FriendRequest(
@@ -67,9 +76,27 @@ class FriendshipStore extends Notifier<FriendshipState> {
     return '${ids[0]}$_pairSeparator${ids[1]}';
   }
 
+  bool _areFriendsFromPairsOnly(
+    String firstUserId,
+    String secondUserId,
+    Set<String> acceptedPairs,
+    Set<String> removedPairs,
+  ) {
+    final pairKey = _pairKey(firstUserId, secondUserId);
+
+    if (removedPairs.contains(pairKey)) {
+      return false;
+    }
+
+    return acceptedPairs.contains(pairKey);
+  }
+
   bool areFriends(String firstUserId, String secondUserId) {
-    return state.acceptedFriendPairs.contains(
-      _pairKey(firstUserId, secondUserId),
+    return _areFriendsFromPairsOnly(
+      firstUserId,
+      secondUserId,
+      state.acceptedFriendPairs,
+      state.removedFriendPairs,
     );
   }
 
@@ -77,6 +104,10 @@ class FriendshipStore extends Notifier<FriendshipState> {
     final friendIds = <String>{};
 
     for (final pairKey in state.acceptedFriendPairs) {
+      if (state.removedFriendPairs.contains(pairKey)) {
+        continue;
+      }
+
       final parts = pairKey.split(_pairSeparator);
 
       if (parts.length != 2) {
@@ -95,6 +126,7 @@ class FriendshipStore extends Notifier<FriendshipState> {
       }
     }
 
+    friendIds.remove(userId);
     return friendIds;
   }
 
@@ -117,6 +149,7 @@ class FriendshipStore extends Notifier<FriendshipState> {
   List<FriendRequest> incomingRequestsFor(String userId) {
     return state.requests
         .where((request) => request.toUserId == userId)
+        .where((request) => !areFriends(request.fromUserId, request.toUserId))
         .toList();
   }
 
@@ -150,16 +183,16 @@ class FriendshipStore extends Notifier<FriendshipState> {
 
     if (requestToAccept == null) return;
 
-    if (areFriends(requestToAccept.fromUserId, requestToAccept.toUserId)) {
-      declineRequest(requestId);
-      return;
-    }
+    final pairKey = _pairKey(
+      requestToAccept.fromUserId,
+      requestToAccept.toUserId,
+    );
 
     state = state.copyWith(
-      acceptedFriendPairs: {
-        ...state.acceptedFriendPairs,
-        _pairKey(requestToAccept.fromUserId, requestToAccept.toUserId),
-      },
+      acceptedFriendPairs: {...state.acceptedFriendPairs, pairKey},
+      removedFriendPairs: state.removedFriendPairs
+          .where((removedPair) => removedPair != pairKey)
+          .toSet(),
       requests: state.requests
           .where((request) => request.id != requestId)
           .toList(),
@@ -181,6 +214,18 @@ class FriendshipStore extends Notifier<FriendshipState> {
       acceptedFriendPairs: state.acceptedFriendPairs
           .where((key) => key != pairKey)
           .toSet(),
+      removedFriendPairs: {...state.removedFriendPairs, pairKey},
+      requests: state.requests.where((request) {
+        final sameDirection =
+            request.fromUserId == firstUserId &&
+            request.toUserId == secondUserId;
+
+        final oppositeDirection =
+            request.fromUserId == secondUserId &&
+            request.toUserId == firstUserId;
+
+        return !sameDirection && !oppositeDirection;
+      }).toList(),
     );
   }
 }

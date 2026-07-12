@@ -38,6 +38,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
   final GlobalKey _textCanvasKey = GlobalKey();
 
   late final TabController _tabController;
+
   XFile? _selectedImage;
 
   TextMomentBackground _selectedBackground = textMomentBackgrounds.first;
@@ -118,11 +119,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       compressQuality: 90,
       uiSettings: [
         AndroidUiSettings(
+          toolbarTitle: 'crop your moment',
           initAspectRatio: CropAspectRatioPreset.square,
           lockAspectRatio: true,
           aspectRatioPresets: [CropAspectRatioPreset.square],
         ),
         IOSUiSettings(
+          title: 'crop your moment',
           aspectRatioLockEnabled: true,
           resetAspectRatioEnabled: false,
           aspectRatioPickerButtonHidden: true,
@@ -161,11 +164,11 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Add a photo', style: text.sectionTitle),
+                Text('add a photo', style: text.sectionTitle),
                 const SizedBox(height: AppSpacing.sm),
                 ListTile(
                   leading: const Icon(Icons.photo_camera_outlined),
-                  title: const Text('Take a photo'),
+                  title: const Text('take a photo'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.camera);
@@ -173,7 +176,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                 ),
                 ListTile(
                   leading: const Icon(Icons.photo_library_outlined),
-                  title: const Text('Choose from gallery'),
+                  title: const Text('choose from gallery'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.gallery);
@@ -260,7 +263,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Moment saved')));
+    ).showSnackBar(const SnackBar(content: Text('moment saved')));
 
     widget.onMomentSaved?.call();
   }
@@ -275,7 +278,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     final caption = _captionController.text.trim();
 
     if (caption.length > captionLimit) {
-      _showMessage('Caption cannot exceed $captionLimit characters.');
+      _showMessage('caption cannot exceed $captionLimit characters.');
       return;
     }
 
@@ -284,7 +287,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       final savedImage = await _copyPhotoToPostDirectory(selectedImage, postId);
 
       if (savedImage == null) {
-        throw StateError('The photo could not be copied');
+        throw StateError('the photo could not be copied');
       }
 
       await _savePost(imageFile: savedImage, postId: postId, caption: caption);
@@ -298,7 +301,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         _captionController.clear();
       });
     } catch (error) {
-      _showMessage('Could not save moment: $error');
+      _showMessage('could not save moment: $error');
     }
   }
 
@@ -306,7 +309,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     final momentText = _textMomentController.text.trim();
 
     if (momentText.isEmpty) {
-      _showMessage('Add a few words to your moment first.');
+      _showMessage('add a few words to your moment first.');
       return;
     }
 
@@ -315,7 +318,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       final renderedFile = await _renderTextMomentToFile(postId);
 
       if (renderedFile == null) {
-        throw StateError('The text moment could not be rendered');
+        throw StateError('the text moment could not be rendered');
       }
 
       await _savePost(imageFile: renderedFile, postId: postId, caption: '');
@@ -334,7 +337,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         _selectedEditorSection = TextEditorSection.background;
       });
     } catch (error) {
-      _showMessage('Could not save moment: $error');
+      _showMessage('could not save moment: $error');
     }
   }
 
@@ -346,7 +349,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       }
 
       if (_selectedStickers.length >= 4) {
-        _showMessage('You can add up to four stickers.');
+        _showMessage('you can add up to four stickers.');
         return;
       }
 
@@ -447,109 +450,102 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     final hasSelectedImage = _selectedImage != null;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: AppSpacing.screenBottom + 10),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenHorizontal,
+        0,
+        AppSpacing.screenHorizontal,
+        AppSpacing.screenBottom + 10,
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.screenHorizontal,
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: hasSelectedImage
+                  ? _SelectedPhotoPreview(imagePath: _selectedImage!.path)
+                  : _UploadIllustration(colors: colors),
             ),
-            child: hasSelectedImage
-                ? _SelectedPhotoPreview(imagePath: _selectedImage!.path)
-                : _UploadIllustration(colors: colors),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text(
+            'Capture today’s moment',
+            textAlign: TextAlign.center,
+            style: text.screenTitle,
           ),
           const SizedBox(height: AppSpacing.md),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.screenHorizontal,
+          Text(
+            'today’s prompt',
+            style: text.label.copyWith(color: colors.primary),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(promptText, style: text.promptText),
+          const SizedBox(height: AppSpacing.lg),
+          if (!hasSelectedImage) ...[
+            ElevatedButton.icon(
+              onPressed: _showImageSourcePicker,
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: const Text('choose photo'),
             ),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.xl),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'take a photo or choose one from your gallery',
+              textAlign: TextAlign.center,
+              style: text.meta.copyWith(
+                color: colors.onSurface.withValues(alpha: 0.68),
+              ),
+            ),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: AppRadius.large,
+                color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+                borderRadius: AppRadius.medium,
               ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    hasSelectedImage ? 'Your moment' : 'Capture today’s moment',
-                    textAlign: TextAlign.center,
-                    style: text.screenTitle,
-                  ),
+                  Text('add a caption', style: text.cardTitle),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(promptText, style: text.promptText),
-                  const SizedBox(height: AppSpacing.lg),
-                  if (!hasSelectedImage) ...[
-                    ElevatedButton.icon(
-                      onPressed: _showImageSourcePicker,
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
-                      label: const Text('Add a photo'),
+                  TextField(
+                    controller: _captionController,
+                    maxLines: 3,
+                    maxLength: captionLimit,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      hintText: 'write something about your moment...',
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Take a photo or choose one from your gallery',
-                      textAlign: TextAlign.center,
-                      style: text.meta.copyWith(
-                        color: colors.onSurface.withValues(alpha: 0.68),
-                      ),
-                    ),
-                  ] else ...[
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest.withValues(
-                          alpha: 0.45,
-                        ),
-                        borderRadius: AppRadius.medium,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: AppSpacing.xs),
-                          TextField(
-                            controller: _captionController,
-                            maxLines: 4,
-                            maxLength: captionLimit,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: const InputDecoration(
-                              hintText: 'Caption your moment...',
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _showImageSourcePicker,
-                            icon: const Icon(Icons.swap_horiz),
-                            label: const Text('Change'),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: _confirmPhotoMoment,
-                            icon: const Icon(Icons.auto_awesome),
-                            label: const Text('Share'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ],
               ),
             ),
-          ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _showImageSourcePicker,
+                    icon: const Icon(Icons.swap_horiz),
+                    label: const Text('change'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: _confirmPhotoMoment,
+                    icon: const Icon(Icons.auto_awesome),
+                    label: const Text('share'),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -563,108 +559,103 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
   ) {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.screenHorizontal,
-      ),
-      child: Column(
-        children: [
-          Flexible(
-            flex: keyboardOpen ? 2 : 5,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: 430,
-                  maxHeight: keyboardOpen ? 180 : 430,
+    return Column(
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          height: keyboardOpen ? 132 : 260,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screenHorizontal,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: keyboardOpen ? 132 : 260,
+                maxHeight: keyboardOpen ? 132 : 260,
+              ),
+              child: RepaintBoundary(
+                key: _textCanvasKey,
+                child: TextMomentCanvas(
+                  text: _textMomentController.text,
+                  background: _selectedBackground,
+                  font: _selectedFont,
+                  fontSize: keyboardOpen ? _fontSize * 0.72 : _fontSize,
+                  textAlign: _textAlign,
+                  stickers: _selectedStickers,
+                  radius: keyboardOpen ? 24 : AppRadius.largeValue,
                 ),
-                child: RepaintBoundary(
-                  key: _textCanvasKey,
-                  child: TextMomentCanvas(
-                    text: _textMomentController.text,
-                    background: _selectedBackground,
-                    font: _selectedFont,
-                    fontSize: _fontSize,
-                    textAlign: _textAlign,
-                    stickers: _selectedStickers,
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.screenHorizontal,
+              AppSpacing.md,
+              AppSpacing.screenHorizontal,
+              keyboardOpen ? AppSpacing.xl : AppSpacing.screenBottom + 10,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!keyboardOpen) ...[
+                  Text(
+                    'today’s prompt',
+                    style: text.label.copyWith(color: colors.primary),
                   ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(promptText, style: text.promptText),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+                TextMomentControls(
+                  textController: _textMomentController,
+                  selectedBackground: _selectedBackground,
+                  selectedFont: _selectedFont,
+                  fontSize: _fontSize,
+                  textAlign: _textAlign,
+                  selectedStickers: _selectedStickers,
+                  selectedSection: _selectedEditorSection,
+                  onSectionChanged: (value) {
+                    setState(() {
+                      _selectedEditorSection = value;
+                    });
+                  },
+                  onBackgroundChanged: (value) {
+                    setState(() {
+                      _selectedBackground = value;
+                    });
+                  },
+                  onFontChanged: (value) {
+                    setState(() {
+                      _selectedFont = value;
+                    });
+                  },
+                  onFontSizeChanged: (value) {
+                    setState(() {
+                      _fontSize = value;
+                    });
+                  },
+                  onTextAlignChanged: (value) {
+                    setState(() {
+                      _textAlign = value;
+                    });
+                  },
+                  onStickerToggled: _toggleSticker,
                 ),
-              ),
+                const SizedBox(height: AppSpacing.xl),
+                ElevatedButton.icon(
+                  onPressed: _confirmTextMoment,
+                  icon: const Icon(Icons.auto_awesome),
+                  label: const Text('share moment'),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Flexible(
-            flex: keyboardOpen ? 7 : 6,
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(AppRadius.largeValue),
-                ),
-              ),
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.xl,
-                  AppSpacing.xl,
-                  AppSpacing.xl,
-                  keyboardOpen ? AppSpacing.xl : AppSpacing.screenBottom + 10,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(promptText, style: text.promptText),
-                    const SizedBox(height: AppSpacing.lg),
-                    TextMomentControls(
-                      textController: _textMomentController,
-                      selectedBackground: _selectedBackground,
-                      selectedFont: _selectedFont,
-                      fontSize: _fontSize,
-                      textAlign: _textAlign,
-                      selectedStickers: _selectedStickers,
-                      selectedSection: _selectedEditorSection,
-                      onSectionChanged: (value) {
-                        setState(() {
-                          _selectedEditorSection = value;
-                        });
-                      },
-                      onBackgroundChanged: (value) {
-                        setState(() {
-                          _selectedBackground = value;
-                        });
-                      },
-                      onFontChanged: (value) {
-                        setState(() {
-                          _selectedFont = value;
-                        });
-                      },
-                      onFontSizeChanged: (value) {
-                        setState(() {
-                          _fontSize = value;
-                        });
-                      },
-                      onTextAlignChanged: (value) {
-                        setState(() {
-                          _textAlign = value;
-                        });
-                      },
-                      onStickerToggled: _toggleSticker,
-                    ),
-                    const SizedBox(height: AppSpacing.xl),
-                    ElevatedButton.icon(
-                      onPressed: _confirmTextMoment,
-                      icon: const Icon(Icons.auto_awesome),
-                      label: const Text('Share text moment'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -677,21 +668,24 @@ class _UploadIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 280,
+      height: 320,
       width: double.infinity,
       child: Image.asset(
         'assets/illustrations/upload_moment.png',
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) {
-          return Container(
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.08),
-              borderRadius: AppRadius.large,
-            ),
-            child: Icon(
-              Icons.photo_outlined,
-              size: 90,
-              color: colors.primary.withValues(alpha: 0.65),
+          return AspectRatio(
+            aspectRatio: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.08),
+                borderRadius: AppRadius.large,
+              ),
+              child: Icon(
+                Icons.photo_outlined,
+                size: 90,
+                color: colors.primary.withValues(alpha: 0.65),
+              ),
             ),
           );
         },
