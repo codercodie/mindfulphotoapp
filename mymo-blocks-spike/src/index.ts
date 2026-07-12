@@ -1,113 +1,322 @@
 /**
- * Frontend — src/index.ts
+ * Frontend: src/index.ts
  *
- * Real-time todo app. Uses lit-html for declarative rendering with @event binding.
- * Imports the typed backend API via `aws-blocks` (auto-generated proxy).
+ * Tiny Mymo tester UI for the local AWS Blocks spike.
+ *
+ * This proves:
+ * - auth works
+ * - signed-in users can create moments
+ * - moments can be listed
+ * - moments can be edited/deleted
  */
 import { api, authApi } from 'aws-blocks';
-import { AccountMenuBar, AuthenticatedContent, onAuthChange } from '@aws-blocks/blocks/ui';
+import {
+  AccountMenuBar,
+  AuthenticatedContent,
+  onAuthChange,
+} from '@aws-blocks/blocks/ui';
 import { html, render } from 'lit-html';
 
-// ─── Auth ────────────────────────────────────────────────────────────────────
-// Show Account Menu bar that pops open authenticator when Sign In is clicked.
+const defaultPrompt = 'What made you pause today?';
+
+// Auth menu
 const menuBarEl = document.getElementById('menu-bar')!;
 menuBarEl.appendChild(AccountMenuBar(authApi));
 
-onAuthChange(authApi, user => {
-  document.getElementById('signInMessage')!.style.display = user == null ? '' : 'none';
+onAuthChange(authApi, (user) => {
+  document.getElementById('signInMessage')!.style.display =
+    user == null ? '' : 'none';
 });
 
-// ─── App (shown when authenticated) ─────────────────────────────────────────
+// App shown when authenticated
 document.getElementById('app')!.appendChild(
-  AuthenticatedContent(authApi, (user) => {
+  AuthenticatedContent(authApi, () => {
     const container = document.createElement('div');
-    type Todo = { todoId: string; title: string; completed: boolean; priority: number };
-    let todos: Todo[] = [];
-    let sortBy: 'priority' | 'title' | undefined;
+
+    type Moment = {
+      userId: string;
+      momentId: string;
+      prompt: string;
+      caption: string;
+      momentType: 'photo' | 'text';
+      textMomentText?: string;
+      textMomentBackgroundId?: string;
+      textMomentFontId?: string;
+      textMomentFontSize?: number;
+      textMomentAlign?: 'left' | 'center' | 'right';
+      textMomentStickers?: string[];
+      version: number;
+      createdAt: number;
+      updatedAt: number;
+    };
+
+    let moments: Moment[] = [];
+    let loading = false;
+    let errorMessage = '';
 
     async function load() {
-      todos = await api.listTodos(sortBy);
+      loading = true;
+      errorMessage = '';
       redraw();
+
+      try {
+        moments = await api.listMoments();
+      } catch (error) {
+        errorMessage =
+          error instanceof Error ? error.message : 'Could not load moments.';
+      } finally {
+        loading = false;
+        redraw();
+      }
     }
 
     function redraw() {
-      render(html`
-        <h2>Todos</h2>
-        <div style="margin-bottom:12px;display:flex;gap:4px;align-items:center;flex-wrap:wrap">
-          <input id="new-todo" type="text" placeholder="What needs to be done?" style="flex:1;min-width:200px" @keydown=${(e: KeyboardEvent) => {
-            if (e.key === 'Enter') addTodo();
-          }} />
-          <select id="new-priority">
-            <option value="1">🔴 High</option>
-            <option value="2" selected>🟡 Medium</option>
-            <option value="3">🟢 Low</option>
-          </select>
-          <button @click=${addTodo}>Add</button>
-        </div>
-        <div style="margin-bottom:12px;font-size:0.85em;color:#666">
-          Sort:
-          <button @click=${() => setSort(undefined)} style="font-weight:${!sortBy ? 'bold' : 'normal'}">Default</button>
-          <button @click=${() => setSort('priority')} style="font-weight:${sortBy === 'priority' ? 'bold' : 'normal'}">Priority</button>
-          <button @click=${() => setSort('title')} style="font-weight:${sortBy === 'title' ? 'bold' : 'normal'}">Title</button>
-        </div>
-        <ul>
-          ${todos.map(t => html`
-            <li style="margin:10px 0;display:flex;align-items:center;gap:8px;${t.completed ? 'text-decoration:line-through;opacity:0.5' : ''}">
-              <input type="checkbox" .checked=${t.completed} @change=${() => toggle(t.todoId)} />
-              <span style="flex:1">${t.title}</span>
-              <select .value=${String(t.priority)} @change=${(e: Event) => setPriority(t.todoId, parseInt((e.target as HTMLSelectElement).value))}>
-                <option value="1">🔴 High</option>
-                <option value="2">🟡 Medium</option>
-                <option value="3">🟢 Low</option>
-              </select>
-              <button @click=${() => remove(t.todoId)}>×</button>
-            </li>
-          `)}
-        </ul>
-        <p style="color:#888;font-size:0.85em">${todos.filter(t => !t.completed).length} remaining</p>
-      `, container);
+      render(
+        html`
+          <main style="max-width:760px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">
+            <header style="margin-bottom:24px">
+              <h1 style="margin:0 0 6px">Mymo Blocks test</h1>
+              <p style="margin:0;color:#666">
+                Local AWS Blocks backend test for creating and listing moments.
+              </p>
+            </header>
+
+            ${errorMessage
+              ? html`
+                  <div style="margin-bottom:16px;padding:12px;border:1px solid #f2a6a6;background:#fff1f1;border-radius:12px;color:#8a1f1f">
+                    ${errorMessage}
+                  </div>
+                `
+              : null}
+
+            <section style="margin-bottom:24px;padding:16px;border:1px solid #ddd;border-radius:16px">
+              <h2 style="margin-top:0">Create photo-style moment</h2>
+
+              <label style="display:block;margin-bottom:10px">
+                <span style="display:block;font-weight:600;margin-bottom:4px">Today's prompt</span>
+                <input
+                  id="photo-prompt"
+                  type="text"
+                  .value=${defaultPrompt}
+                  style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px"
+                />
+              </label>
+
+              <label style="display:block;margin-bottom:10px">
+                <span style="display:block;font-weight:600;margin-bottom:4px">Caption</span>
+                <textarea
+                  id="photo-caption"
+                  rows="3"
+                  placeholder="A small moment from today..."
+                  style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px"
+                ></textarea>
+              </label>
+
+              <button @click=${createPhotoMoment}>
+                Create photo-style moment
+              </button>
+            </section>
+
+            <section style="margin-bottom:24px;padding:16px;border:1px solid #ddd;border-radius:16px">
+              <h2 style="margin-top:0">Create text moment</h2>
+
+              <label style="display:block;margin-bottom:10px">
+                <span style="display:block;font-weight:600;margin-bottom:4px">Today's prompt</span>
+                <input
+                  id="text-prompt"
+                  type="text"
+                  .value=${defaultPrompt}
+                  style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px"
+                />
+              </label>
+
+              <label style="display:block;margin-bottom:10px">
+                <span style="display:block;font-weight:600;margin-bottom:4px">Text moment</span>
+                <textarea
+                  id="text-moment"
+                  rows="4"
+                  placeholder="Write the moment itself..."
+                  style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px"
+                ></textarea>
+              </label>
+
+              <button @click=${createTextMoment}>
+                Create text moment
+              </button>
+            </section>
+
+            <section>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
+                <h2 style="margin:0">Your moments</h2>
+                <button @click=${load}>Refresh</button>
+              </div>
+
+              ${loading
+                ? html`<p>Loading moments...</p>`
+                : moments.length === 0
+                  ? html`<p style="color:#666">No moments yet.</p>`
+                  : html`
+                      <div style="display:grid;gap:12px">
+                        ${moments.map(renderMoment)}
+                      </div>
+                    `}
+            </section>
+          </main>
+        `,
+        container,
+      );
     }
 
-    async function addTodo() {
-      const input = container.querySelector('#new-todo') as HTMLInputElement;
-      const select = container.querySelector('#new-priority') as HTMLSelectElement;
-      const title = input.value.trim();
-      if (!title) return;
-      await api.createTodo(title, parseInt(select.value));
-      input.value = '';
+    function renderMoment(moment: Moment) {
+      const createdAt = new Date(moment.createdAt).toLocaleString();
+
+      return html`
+        <article style="padding:16px;border:1px solid #ddd;border-radius:16px;background:#fff">
+          <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px">
+            <strong>
+              ${moment.momentType === 'text' ? 'Text moment' : 'Photo-style moment'}
+            </strong>
+            <span style="font-size:0.85rem;color:#666">${createdAt}</span>
+          </div>
+
+          <p style="margin:0 0 8px">
+            <strong>Prompt:</strong> ${moment.prompt}
+          </p>
+
+          ${moment.momentType === 'text'
+            ? html`
+                <div style="padding:14px;border-radius:14px;background:#f6f1e8;margin-bottom:10px">
+                  ${moment.textMomentText || html`<em>No text</em>`}
+                </div>
+              `
+            : html`
+                <p style="margin:0 0 10px">
+                  ${moment.caption || html`<em>No caption</em>`}
+                </p>
+              `}
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${moment.momentType === 'text'
+              ? html`
+                  <button @click=${() => editTextMoment(moment)}>
+                    Edit text
+                  </button>
+                `
+              : html`
+                  <button @click=${() => editCaption(moment)}>
+                    Edit caption
+                  </button>
+                `}
+
+            <button @click=${() => remove(moment.momentId)}>
+              Delete
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    async function createPhotoMoment() {
+      const promptInput = container.querySelector('#photo-prompt') as HTMLInputElement;
+      const captionInput = container.querySelector('#photo-caption') as HTMLTextAreaElement;
+
+      const prompt = promptInput.value.trim() || defaultPrompt;
+      const caption = captionInput.value.trim();
+
+      await api.createMoment({
+        prompt,
+        caption,
+        momentType: 'photo',
+      });
+
+      captionInput.value = '';
       await load();
     }
 
-    function setSort(s: 'priority' | 'title' | undefined) {
-      sortBy = s;
-      load();
-    }
+    async function createTextMoment() {
+      const promptInput = container.querySelector('#text-prompt') as HTMLInputElement;
+      const textInput = container.querySelector('#text-moment') as HTMLTextAreaElement;
 
-    async function toggle(todoId: string) {
-      try { await api.toggleTodo(todoId); } catch { /* conflict — just reload */ }
+      const prompt = promptInput.value.trim() || defaultPrompt;
+      const textMomentText = textInput.value.trim();
+
+      if (!textMomentText) {
+        return;
+      }
+
+      await api.createMoment({
+        prompt,
+        caption: '',
+        momentType: 'text',
+        textMomentText,
+        textMomentBackgroundId: 'cozy_cream',
+        textMomentFontId: 'quicksand',
+        textMomentFontSize: 22,
+        textMomentAlign: 'center',
+        textMomentStickers: [],
+      });
+
+      textInput.value = '';
       await load();
     }
 
-    async function setPriority(todoId: string, priority: number) {
-      try { await api.updatePriority(todoId, priority); } catch { /* conflict */ }
+    async function editCaption(moment: Moment) {
+      const nextCaption = window.prompt('Edit caption', moment.caption);
+
+      if (nextCaption == null) {
+        return;
+      }
+
+      await api.updateCaption(
+        moment.momentId,
+        nextCaption,
+        moment.version,
+      );
+
       await load();
     }
 
-    async function remove(todoId: string) {
-      await api.deleteTodo(todoId);
+    async function editTextMoment(moment: Moment) {
+      const nextText = window.prompt(
+        'Edit text moment',
+        moment.textMomentText ?? '',
+      );
+
+      if (nextText == null || !nextText.trim()) {
+        return;
+      }
+
+      await api.updateTextMoment(
+        moment.momentId,
+        {
+          textMomentText: nextText.trim(),
+          textMomentBackgroundId: moment.textMomentBackgroundId ?? 'cozy_cream',
+          textMomentFontId: moment.textMomentFontId ?? 'quicksand',
+          textMomentFontSize: moment.textMomentFontSize ?? 22,
+          textMomentAlign: moment.textMomentAlign ?? 'center',
+          textMomentStickers: moment.textMomentStickers ?? [],
+        },
+        moment.version,
+      );
+
       await load();
     }
 
-    // Realtime: listen for changes from other tabs/users
+    async function remove(momentId: string) {
+      await api.deleteMoment(momentId);
+      await load();
+    }
+
     (async () => {
       try {
-        const channel = await api.subscribeTodos();
+        const channel = await api.subscribeMoments();
         const sub = channel.subscribe(() => load());
         await sub.established;
-      } catch { /* realtime not available in local dev */ }
+      } catch {
+      }
     })();
 
     load();
     return container;
-  })
+  }),
 );

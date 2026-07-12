@@ -1,140 +1,283 @@
 /**
  * Backend — aws-blocks/index.ts
  *
- * Real-time todo app with per-user isolation, optimistic locking, and secondary indexes.
- *
- * This file defines your API, auth, data model, and real-time channels.
- * The frontend imports these exports directly via `import { ... } from 'aws-blocks'`.
- *
- * ─── IMPORTANT ───────────────────────────────────────────────────────────────
- * Do NOT use local files, in-memory arrays, or local databases for persistence.
- * Use Building Blocks for cloud persistence and other common cloud abstractions.
- * They work locally with automatic mocks and deploy to AWS with zero configuration.
- *
- * For the full list of blocks and how to use them, see:
- *   node_modules/@aws-blocks/blocks/README.md
- * ─────────────────────────────────────────────────────────────────────────────
+ * Local Mymo-style moments backend.
  */
-import { ApiNamespace, Scope, AuthBasic, DistributedTable, Realtime } from '@aws-blocks/blocks';
+import {
+  ApiNamespace,
+  Scope,
+  AuthBasic,
+  DistributedTable,
+  Realtime,
+} from '@aws-blocks/blocks';
 import { z } from 'zod';
 
-const scope = new Scope('my-app');
+const scope = new Scope('mymo');
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
+
 const auth = new AuthBasic(scope, 'auth', {
   passwordPolicy: { minLength: 8 },
   crossDomain: process.env.BLOCKS_SANDBOX === 'true',
 });
+
 export const authApi = auth.createApi();
 
 // ─── Data ────────────────────────────────────────────────────────────────────
-// Zod schema = runtime validation + TypeScript types + DynamoDB table shape.
-const todoSchema = z.object({
-  userId: z.string(),       // partition key — per-user isolation
-  todoId: z.string(),       // sort key — unique within a user
-  title: z.string(),
-  completed: z.boolean(),
-  priority: z.number(),     // 1=high, 2=medium, 3=low
-  version: z.number(),      // optimistic locking — incremented on each update
+
+const momentSchema = z.object({
+  userId: z.string(), // partition key, per-user isolation
+  momentId: z.string(), // sort key, unique within user
+
+  prompt: z.string(),
+  caption: z.string(),
+
+  momentType: z.enum(['photo', 'text']),
+
+  // Editable text-moment metadata. Optional because photo moments do not need it.
+  textMomentText: z.string().optional(),
+  textMomentBackgroundId: z.string().optional(),
+  textMomentFontId: z.string().optional(),
+  textMomentFontSize: z.number().optional(),
+  textMomentAlign: z.enum(['left', 'center', 'right']).optional(),
+  textMomentStickers: z.array(z.string()).optional(),
+
+  version: z.number(),
   createdAt: z.number(),
+  updatedAt: z.number(),
 });
 
-const todos = new DistributedTable(scope, 'todos', {
-  schema: todoSchema,
-  key: { partitionKey: 'userId', sortKey: 'todoId' },
+type Moment = z.infer<typeof momentSchema>;
+
+const moments = new DistributedTable(scope, 'moments', {
+  schema: momentSchema,
+  key: {
+    partitionKey: 'userId',
+    sortKey: 'momentId',
+  },
   indexes: {
-    // Secondary indexes: query todos sorted by priority or title.
-    // The partition key is always userId (per-user isolation), the sort key varies.
-    byPriority: { partitionKey: 'userId', sortKey: 'priority' },
-    byTitle: { partitionKey: 'userId', sortKey: 'title' },
+    byCreatedDate: {
+      partitionKey: 'userId',
+      sortKey: 'createdAt',
+    },
   },
 });
 
 // ─── Realtime ────────────────────────────────────────────────────────────────
+
 const rt = new Realtime(scope, 'live', {
   namespaces: {
-    todos: Realtime.namespace(z.object({
-      action: z.enum(['created', 'updated', 'deleted']),
-      todoId: z.string(),
-    })),
+    moments: Realtime.namespace(
+      z.object({
+        action: z.enum(['created', 'updated', 'deleted']),
+        momentId: z.string(),
+      }),
+    ),
   },
 });
 
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function createMomentId() {
+  return `${Date.now().toString(36)}-${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+}
+
+function sortNewestFirst(items: Moment[]) {
+  return [...items].sort((first, second) => {
+    return second.createdAt - first.createdAt;
+  });
+}
+
 // ─── API ─────────────────────────────────────────────────────────────────────
+
 export const api = new ApiNamespace(scope, 'api', (context) => ({
-
-  async subscribeTodos() {
+  async subscribeMoments() {
     const user = await auth.requireAuth(context);
-    return rt.getChannel('todos', user.username);
+    return rt.getChannel('moments', user.username);
   },
 
-  async createTodo(title: string, priority: number = 2) {
+  async createMoment(input: {
+    prompt: string;
+    caption?: string;
+    momentType?: 'photo' | 'text';
+    textMomentText?: string;
+    textMomentBackgroundId?: string;
+    textMomentFontId?: string;
+    textMomentFontSize?: number;
+    textMomentAlign?: 'left' | 'center' | 'right';
+    textMomentStickers?: string[];
+  }) {
     const user = await auth.requireAuth(context);
-    const todoId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-    const todo = {
+
+    const now = Date.now();
+    const momentId = createMomentId();
+
+    const moment: Moment = {
       userId: user.username,
-      todoId,
-      title,
-      completed: false,
-      priority,
+      momentId,
+      prompt: input.prompt,
+      caption: input.caption ?? '',
+      momentType: input.momentType ?? 'photo',
+
+      textMomentText: input.textMomentText,
+      textMomentBackgroundId: input.textMomentBackgroundId,
+      textMomentFontId: input.textMomentFontId,
+      textMomentFontSize: input.textMomentFontSize,
+      textMomentAlign: input.textMomentAlign,
+      textMomentStickers: input.textMomentStickers ?? [],
+
       version: 1,
-      createdAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
     };
-    await todos.put(todo);
-    await rt.publish('todos', user.username, { action: 'created' as const, todoId });
-    return todo;
+
+    await moments.put(moment);
+
+    await rt.publish('moments', user.username, {
+      action: 'created' as const,
+      momentId,
+    });
+
+    return moment;
   },
 
-  /** List todos, optionally sorted by a secondary index. */
-  async listTodos(sortBy?: 'priority' | 'title') {
+  async listMoments() {
     const user = await auth.requireAuth(context);
-    if (sortBy) {
-      const index = sortBy === 'priority' ? 'byPriority' : 'byTitle';
-      return await Array.fromAsync(
-        todos.query({ index, where: { userId: { equals: user.username } } })
-      );
+
+    const items = await Array.fromAsync(
+      moments.query({
+        index: 'byCreatedDate',
+        where: {
+          userId: {
+            equals: user.username,
+          },
+        },
+      }),
+    );
+
+    return sortNewestFirst(items);
+  },
+
+  async updateCaption(
+    momentId: string,
+    caption: string,
+    expectedVersion?: number,
+  ) {
+    const user = await auth.requireAuth(context);
+
+    const moment = await moments.get({
+      userId: user.username,
+      momentId,
+    });
+
+    if (!moment) {
+      throw new Error('Moment not found');
     }
-    // Default: sorted by todoId (creation order)
-    return await Array.fromAsync(
-      todos.query({ where: { userId: { equals: user.username } } })
-    );
+
+    if (
+      expectedVersion !== undefined &&
+      moment.version !== expectedVersion
+    ) {
+      throw new Error('Moment has changed. Please refresh and try again.');
+    }
+
+    const updatedMoment: Moment = {
+      ...moment,
+      caption,
+      version: moment.version + 1,
+      updatedAt: Date.now(),
+    };
+
+    await moments.put(updatedMoment, {
+      ifFieldEquals: {
+        version: moment.version,
+      },
+    });
+
+    await rt.publish('moments', user.username, {
+      action: 'updated' as const,
+      momentId,
+    });
+
+    return updatedMoment;
   },
 
-  /**
-   * Toggle todo completion with optimistic locking.
-   * Uses `ifFieldEquals` to detect concurrent writes. On conflict,
-   * throws ConditionalCheckFailedException — caller should re-read and retry.
-   */
-  async toggleTodo(todoId: string) {
+  async updateTextMoment(
+    momentId: string,
+    input: {
+      textMomentText: string;
+      textMomentBackgroundId: string;
+      textMomentFontId: string;
+      textMomentFontSize: number;
+      textMomentAlign: 'left' | 'center' | 'right';
+      textMomentStickers?: string[];
+    },
+    expectedVersion?: number,
+  ) {
     const user = await auth.requireAuth(context);
-    const todo = await todos.get({ userId: user.username, todoId });
-    if (!todo) throw new Error('Todo not found');
-    await todos.put(
-      { ...todo, completed: !todo.completed, version: todo.version + 1 },
-      { ifFieldEquals: { version: todo.version } },
-    );
-    await rt.publish('todos', user.username, { action: 'updated' as const, todoId });
-    return { success: true };
+
+    const moment = await moments.get({
+      userId: user.username,
+      momentId,
+    });
+
+    if (!moment) {
+      throw new Error('Moment not found');
+    }
+
+    if (moment.momentType !== 'text') {
+      throw new Error('Only text moments can be edited this way.');
+    }
+
+    if (
+      expectedVersion !== undefined &&
+      moment.version !== expectedVersion
+    ) {
+      throw new Error('Moment has changed. Please refresh and try again.');
+    }
+
+    const updatedMoment: Moment = {
+      ...moment,
+      caption: '',
+      textMomentText: input.textMomentText,
+      textMomentBackgroundId: input.textMomentBackgroundId,
+      textMomentFontId: input.textMomentFontId,
+      textMomentFontSize: input.textMomentFontSize,
+      textMomentAlign: input.textMomentAlign,
+      textMomentStickers: input.textMomentStickers ?? [],
+      version: moment.version + 1,
+      updatedAt: Date.now(),
+    };
+
+    await moments.put(updatedMoment, {
+      ifFieldEquals: {
+        version: moment.version,
+      },
+    });
+
+    await rt.publish('moments', user.username, {
+      action: 'updated' as const,
+      momentId,
+    });
+
+    return updatedMoment;
   },
 
-  /** Update a todo's priority with optimistic locking. */
-  async updatePriority(todoId: string, priority: number) {
+  async deleteMoment(momentId: string) {
     const user = await auth.requireAuth(context);
-    const todo = await todos.get({ userId: user.username, todoId });
-    if (!todo) throw new Error('Todo not found');
-    await todos.put(
-      { ...todo, priority, version: todo.version + 1 },
-      { ifFieldEquals: { version: todo.version } },
-    );
-    await rt.publish('todos', user.username, { action: 'updated' as const, todoId });
-    return { success: true };
-  },
 
-  /** Delete a todo. Broadcasts 'deleted' to all connected clients. */
-  async deleteTodo(todoId: string) {
-    const user = await auth.requireAuth(context);
-    await todos.delete({ userId: user.username, todoId });
-    await rt.publish('todos', user.username, { action: 'deleted' as const, todoId });
+    await moments.delete({
+      userId: user.username,
+      momentId,
+    });
+
+    await rt.publish('moments', user.username, {
+      action: 'deleted' as const,
+      momentId,
+    });
+
     return { success: true };
   },
 }));
