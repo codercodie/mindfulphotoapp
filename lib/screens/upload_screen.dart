@@ -131,13 +131,11 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       compressQuality: 90,
       uiSettings: [
         AndroidUiSettings(
-          toolbarTitle: 'crop your moment',
           initAspectRatio: CropAspectRatioPreset.square,
           lockAspectRatio: true,
           aspectRatioPresets: [CropAspectRatioPreset.square],
         ),
         IOSUiSettings(
-          title: 'crop your moment',
           aspectRatioLockEnabled: true,
           resetAspectRatioEnabled: false,
           aspectRatioPickerButtonHidden: true,
@@ -176,11 +174,11 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('add a photo', style: text.sectionTitle),
+                Text('Add a photo', style: text.sectionTitle),
                 const SizedBox(height: AppSpacing.sm),
                 ListTile(
                   leading: const Icon(Icons.photo_camera_outlined),
-                  title: const Text('take a photo'),
+                  title: const Text('Take a photo'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.camera);
@@ -188,7 +186,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                 ),
                 ListTile(
                   leading: const Icon(Icons.photo_library_outlined),
-                  title: const Text('choose from gallery'),
+                  title: const Text('Choose from gallery'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.gallery);
@@ -289,7 +287,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('moment uploaded')));
+    ).showSnackBar(const SnackBar(content: Text('Moment uploaded')));
 
     widget.onMomentSaved?.call();
   }
@@ -298,14 +296,14 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     final selectedImage = _selectedImage;
 
     if (selectedImage == null) {
-      _showMessage('choose a photo first.');
+      _showMessage('Choose a photo first.');
       return;
     }
 
     final caption = _captionController.text.trim();
 
     if (caption.length > captionLimit) {
-      _showMessage('caption cannot exceed $captionLimit characters.');
+      _showMessage('Caption cannot exceed $captionLimit characters.');
       return;
     }
 
@@ -314,7 +312,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       final savedImage = await _copyPhotoToPostDirectory(selectedImage, postId);
 
       if (savedImage == null) {
-        throw StateError('the photo could not be copied');
+        throw StateError('The photo could not be copied');
       }
 
       await _savePost(imageFile: savedImage, postId: postId, caption: caption);
@@ -328,7 +326,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         _captionController.clear();
       });
     } catch (error) {
-      _showMessage('could not upload moment: $error');
+      _showMessage('Could not upload moment: $error');
     }
   }
 
@@ -336,7 +334,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     final momentText = _textMomentController.text.trim();
 
     if (momentText.isEmpty) {
-      _showMessage('add a few words to your moment first.');
+      _showMessage('Add a few words to your moment first.');
       return;
     }
 
@@ -345,7 +343,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       final renderedFile = await _renderTextMomentToFile(postId);
 
       if (renderedFile == null) {
-        throw StateError('the text moment could not be rendered');
+        throw StateError('The text moment could not be rendered');
       }
 
       await _savePost(
@@ -375,7 +373,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         _selectedEditorSection = TextEditorSection.background;
       });
     } catch (error) {
-      _showMessage('could not upload moment: $error');
+      _showMessage('Could not upload moment: $error');
     }
   }
 
@@ -396,7 +394,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       }
 
       if (_selectedStickers.length >= 4) {
-        _showMessage('you can add up to four stickers.');
+        _showMessage('Add up to 4 stickers.');
         return;
       }
 
@@ -505,7 +503,10 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
           _MomentComposer(
             preview: hasSelectedImage
                 ? _SelectedPhotoPreview(imagePath: _selectedImage!.path)
-                : _UploadIllustration(colors: colors),
+                : _UploadIllustration(
+                    colors: colors,
+                    onTap: _showImageSourcePicker,
+                  ),
             promptText: promptText,
             input: TextField(
               controller: _captionController,
@@ -526,13 +527,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
             OutlinedButton.icon(
               onPressed: _showImageSourcePicker,
               icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: const Text('choose photo'),
+              label: const Text('Choose photo'),
             )
           else
             OutlinedButton.icon(
               onPressed: _showImageSourcePicker,
               icon: const Icon(Icons.swap_horiz),
-              label: const Text('change photo'),
+              label: const Text('Change photo'),
             ),
           const SizedBox(height: AppSpacing.sm),
           ElevatedButton.icon(
@@ -577,7 +578,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                hintText: 'Write your moment...',
+                hintText: 'Say it with words...',
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -660,6 +661,13 @@ class _MomentComposer extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(
+          "Today's prompt",
+          style: text.appBodyStrong.copyWith(
+            color: colors.primary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
           promptText,
           style: text.appBody.copyWith(
             height: 1.35,
@@ -682,29 +690,39 @@ class _MomentComposer extends StatelessWidget {
 
 class _UploadIllustration extends StatelessWidget {
   final ColorScheme colors;
+  final Future<void> Function() onTap;
 
-  const _UploadIllustration({required this.colors});
+  const _UploadIllustration({required this.colors, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
       aspectRatio: 1,
-      child: Image.asset(
-        'assets/illustrations/upload_moment.png',
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) {
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.08),
-              borderRadius: AppRadius.large,
+      child: Center(
+        child: Semantics(
+          button: true,
+          label: 'Choose a photo',
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.primary.withValues(alpha: 0.16),
+                border: Border.all(
+                  color: colors.primary.withValues(alpha: 0.32),
+                ),
+              ),
+              child: Icon(
+                Icons.add_photo_alternate_outlined,
+                size: 38,
+                color: colors.primary,
+              ),
             ),
-            child: Icon(
-              Icons.photo_outlined,
-              size: 70,
-              color: colors.primary.withValues(alpha: 0.65),
-            ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }

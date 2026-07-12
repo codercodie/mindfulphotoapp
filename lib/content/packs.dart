@@ -9,17 +9,17 @@ const everydayPack = Pack(
   prompts: [
     Prompt(
       id: 'everyday_001',
-      text: 'something small that made your day better.',
+      text: 'Something small that made your day better.',
       category: 'joy',
     ),
     Prompt(
       id: 'everyday_002',
-      text: 'a quiet moment worth remembering.',
+      text: 'A quiet moment worth remembering.',
       category: 'calm',
     ),
     Prompt(
       id: 'everyday_003',
-      text: 'a little bit of light.',
+      text: 'A little bit of light.',
       category: 'light',
     ),
   ],
@@ -30,10 +30,10 @@ const naturePack = Pack(
   name: 'Nature Prompts',
   description: 'Small details from the world outside.',
   prompts: [
-    Prompt(id: 'nature_001', text: 'something growing.', category: 'nature'),
+    Prompt(id: 'nature_001', text: 'Something growing.', category: 'nature'),
     Prompt(
       id: 'nature_002',
-      text: 'a texture from nature.',
+      text: 'A texture from nature.',
       category: 'nature',
     ),
   ],
@@ -46,12 +46,12 @@ const indoorsPack = Pack(
   prompts: [
     Prompt(
       id: 'indoors_001',
-      text: 'something inside that should be outside.',
+      text: 'Something inside that should be outside.',
       category: 'indoors',
     ),
     Prompt(
       id: 'indoors_002',
-      text: 'a texture from indoors.',
+      text: 'A texture from indoors.',
       category: 'indoors',
     ),
   ],

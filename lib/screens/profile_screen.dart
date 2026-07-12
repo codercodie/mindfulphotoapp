@@ -231,8 +231,7 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xs),
             InterestList(
               interestIds: previewInterestIds,
-              maxItems: 3,
-              scrollHorizontally: false,
+              scrollHorizontally: true,
             ),
           ],
           const SizedBox(height: AppSpacing.xl),

@@ -26,7 +26,7 @@ class FeedCard extends ConsumerWidget {
     messenger.clearSnackBars();
     messenger.showSnackBar(
       const SnackBar(
-        content: Text('you can select up to five reactions.'),
+        content: Text('Select up to five reactions.'),
         duration: Duration(seconds: 2),
       ),
     );
@@ -73,7 +73,7 @@ class FeedCard extends ConsumerWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  'choose reactions',
+                                  'Choose reactions',
                                   style: text.sectionTitle,
                                 ),
                               ),
@@ -89,7 +89,7 @@ class FeedCard extends ConsumerWidget {
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            'select up to five reactions.',
+                            'Select up to five reactions.',
                             style: text.meta.copyWith(
                               color: colors.onSurface.withValues(alpha: 0.68),
                             ),
@@ -126,10 +126,10 @@ class FeedCard extends ConsumerWidget {
                                       context: sheetContext,
                                       builder: (dialogContext) {
                                         return AlertDialog(
-                                          title: const Text('reaction limit'),
+                                          title: const Text('Reaction limit'),
                                           content: const Text(
-                                            'you can select up to five reactions. '
-                                            'remove one before choosing another.',
+                                            'You can select up to five reactions. '
+                                            'Remove one before choosing another.',
                                           ),
                                           actions: [
                                             TextButton(
@@ -138,7 +138,7 @@ class FeedCard extends ConsumerWidget {
                                                   dialogContext,
                                                 ).pop();
                                               },
-                                              child: const Text('got it'),
+                                              child: const Text('Got it!'),
                                             ),
                                           ],
                                         );
@@ -227,14 +227,14 @@ class FeedCard extends ConsumerWidget {
                                     });
                                     saveSelections();
                                   },
-                            child: const Text('clear'),
+                            child: const Text('Clear'),
                           ),
                           const Spacer(),
                           ElevatedButton(
                             onPressed: () {
                               Navigator.of(sheetContext).pop();
                             },
-                            child: const Text('done'),
+                            child: const Text('Done'),
                           ),
                         ],
                       ),
@@ -313,17 +313,12 @@ class FeedCard extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.08),
-                borderRadius: AppRadius.medium,
-              ),
+              padding: const EdgeInsets.all(AppSpacing.sm),
               child: Text(post.prompt, style: text.appBodyStrong),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.xs),
             PostImage(imagePath: post.imagePath),
             const SizedBox(height: AppSpacing.md),
             if (post.caption.trim().isNotEmpty)
@@ -379,8 +374,8 @@ class FeedCard extends ConsumerWidget {
                 const SizedBox(width: AppSpacing.xs),
                 IconButton(
                   tooltip: post.currentUserReactions.isEmpty
-                      ? 'add reactions'
-                      : 'change reactions',
+                      ? 'Add reactions'
+                      : 'Change reactions',
                   onPressed: () {
                     _showReactionPicker(context, ref);
                   },
@@ -408,18 +403,18 @@ class FeedCard extends ConsumerWidget {
 
   String _formatDate(DateTime date) {
     const months = [
-      'jan',
-      'feb',
-      'mar',
-      'apr',
-      'may',
-      'jun',
-      'jul',
-      'aug',
-      'sep',
-      'oct',
-      'nov',
-      'dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
 
     return '${months[date.month - 1]} '

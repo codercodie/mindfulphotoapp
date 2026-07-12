@@ -62,19 +62,19 @@ extension TextStyles on TextTheme {
   );
 
   TextStyle get appBody => GoogleFonts.quicksand(
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: FontWeight.w400,
     height: 1.4,
   );
 
   TextStyle get appBodyStrong => GoogleFonts.quicksand(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
     height: 1.4,
   );
 
   TextStyle get meta => GoogleFonts.quicksand(
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: FontWeight.w400,
     height: 1.3,
   );
