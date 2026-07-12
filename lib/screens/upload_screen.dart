@@ -662,9 +662,7 @@ class _MomentComposer extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         Text(
           "Today's prompt",
-          style: text.appBodyStrong.copyWith(
-            color: colors.primary,
-          ),
+          style: text.appBodyStrong.copyWith(color: colors.primary),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
