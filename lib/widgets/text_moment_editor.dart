@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:spark/theme/text_styles.dart';
 
 import '../content/text_moment_options.dart';
 import '../theme/app_design.dart';
-import '../theme/text_styles.dart';
 
 enum TextEditorSection { background, font, size, alignment, stickers }
 
@@ -168,35 +168,6 @@ class TextMomentControls extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
-            borderRadius: AppRadius.medium,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('your words', style: text.cardTitle),
-              const SizedBox(height: AppSpacing.xs),
-              TextField(
-                controller: textController,
-                maxLines: 3,
-                maxLength: 180,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'what made you smile?',
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
         _EditorDock(
           selectedSection: selectedSection,
           onSectionChanged: onSectionChanged,
@@ -270,6 +241,7 @@ class TextMomentControls extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
             itemBuilder: (context, index) {
               final option = textMomentFonts[index];
+
               return ChoiceChip(
                 label: Text(option.name),
                 selected: option.id == selectedFont.id,

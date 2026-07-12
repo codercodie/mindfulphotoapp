@@ -70,13 +70,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
   String _formatFriendlyDate(DateTime date) {
     const weekdays = [
-      'Sunday',
       'Monday',
       'Tuesday',
       'Wednesday',
       'Thursday',
       'Friday',
       'Saturday',
+      'Sunday',
     ];
 
     const months = [
@@ -94,7 +94,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       'December',
     ];
 
-    return '${weekdays[date.weekday % 7]} '
+    return '${weekdays[date.weekday - 1]} '
         '${date.day} '
         '${months[date.month - 1]} '
         '${date.year}';
@@ -119,11 +119,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       compressQuality: 90,
       uiSettings: [
         AndroidUiSettings(
+          toolbarTitle: 'crop your moment',
           initAspectRatio: CropAspectRatioPreset.square,
           lockAspectRatio: true,
           aspectRatioPresets: [CropAspectRatioPreset.square],
         ),
         IOSUiSettings(
+          title: 'crop your moment',
           aspectRatioLockEnabled: true,
           resetAspectRatioEnabled: false,
           aspectRatioPickerButtonHidden: true,
@@ -162,11 +164,11 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Add a photo', style: text.sectionTitle),
+                Text('add a photo', style: text.sectionTitle),
                 const SizedBox(height: AppSpacing.sm),
                 ListTile(
                   leading: const Icon(Icons.photo_camera_outlined),
-                  title: const Text('Take a photo'),
+                  title: const Text('take a photo'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.camera);
@@ -174,7 +176,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                 ),
                 ListTile(
                   leading: const Icon(Icons.photo_library_outlined),
-                  title: const Text('Choose from gallery'),
+                  title: const Text('choose from gallery'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
                     _pickImage(ImageSource.gallery);
@@ -261,7 +263,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Moment saved')));
+    ).showSnackBar(const SnackBar(content: Text('moment uploaded')));
 
     widget.onMomentSaved?.call();
   }
@@ -270,14 +272,14 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     final selectedImage = _selectedImage;
 
     if (selectedImage == null) {
-      _showMessage('Choose a photo first.');
+      _showMessage('choose a photo first.');
       return;
     }
 
     final caption = _captionController.text.trim();
 
     if (caption.length > captionLimit) {
-      _showMessage('Caption cannot exceed $captionLimit characters.');
+      _showMessage('caption cannot exceed $captionLimit characters.');
       return;
     }
 
@@ -286,7 +288,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       final savedImage = await _copyPhotoToPostDirectory(selectedImage, postId);
 
       if (savedImage == null) {
-        throw StateError('The photo could not be copied');
+        throw StateError('the photo could not be copied');
       }
 
       await _savePost(imageFile: savedImage, postId: postId, caption: caption);
@@ -300,7 +302,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         _captionController.clear();
       });
     } catch (error) {
-      _showMessage('could not save moment: $error');
+      _showMessage('could not upload moment: $error');
     }
   }
 
@@ -317,7 +319,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       final renderedFile = await _renderTextMomentToFile(postId);
 
       if (renderedFile == null) {
-        throw StateError('The text moment could not be rendered');
+        throw StateError('the text moment could not be rendered');
       }
 
       await _savePost(imageFile: renderedFile, postId: postId, caption: '');
@@ -336,8 +338,17 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         _selectedEditorSection = TextEditorSection.background;
       });
     } catch (error) {
-      _showMessage('Could not save moment: $error');
+      _showMessage('could not upload moment: $error');
     }
+  }
+
+  Future<void> _uploadCurrentMoment() async {
+    if (_tabController.index == 0) {
+      await _confirmPhotoMoment();
+      return;
+    }
+
+    await _confirmTextMoment();
   }
 
   void _toggleSticker(String sticker) {
@@ -348,7 +359,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       }
 
       if (_selectedStickers.length >= 4) {
-        _showMessage('You can add up to four stickers.');
+        _showMessage('you can add up to four stickers.');
         return;
       }
 
@@ -386,7 +397,6 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
     final prompt = defaultPack.prompts.first;
 
     return Scaffold(
@@ -402,25 +412,12 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                 AppSpacing.screenHorizontal,
                 AppSpacing.xs,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _formatFriendlyDate(DateTime.now()),
-                      style: text.sectionTitle,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      if (_tabController.index == 0) {
-                        _confirmPhotoMoment();
-                      } else {
-                        _confirmTextMoment();
-                      }
-                    },
-                    child: const Text('OK'),
-                  ),
-                ],
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _formatFriendlyDate(DateTime.now()),
+                  style: text.sectionTitle,
+                ),
               ),
             ),
             Padding(
@@ -442,8 +439,8 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
               child: TabBarView(
                 controller: _tabController,
                 children: [
-                  _buildPhotoMode(context, text, colors, prompt.text),
-                  _buildTextMode(context, text, colors, prompt.text),
+                  _buildPhotoMode(prompt.text),
+                  _buildTextMode(prompt.text),
                 ],
               ),
             ),
@@ -453,12 +450,8 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     );
   }
 
-  Widget _buildPhotoMode(
-    BuildContext context,
-    TextTheme text,
-    ColorScheme colors,
-    String promptText,
-  ) {
+  Widget _buildPhotoMode(String promptText) {
+    final colors = Theme.of(context).colorScheme;
     final hasSelectedImage = _selectedImage != null;
 
     return SingleChildScrollView(
@@ -472,12 +465,12 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _InstagramStyleComposer(
+          _MomentComposer(
             preview: hasSelectedImage
                 ? _SelectedPhotoPreview(imagePath: _selectedImage!.path)
                 : _UploadIllustration(colors: colors),
             promptText: promptText,
-            caption: TextField(
+            input: TextField(
               controller: _captionController,
               maxLength: captionLimit,
               maxLines: 4,
@@ -493,28 +486,29 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
           ),
           const SizedBox(height: AppSpacing.md),
           if (!hasSelectedImage)
-            ElevatedButton.icon(
+            OutlinedButton.icon(
               onPressed: _showImageSourcePicker,
               icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: const Text('Choose photo'),
+              label: const Text('choose photo'),
             )
           else
             OutlinedButton.icon(
               onPressed: _showImageSourcePicker,
               icon: const Icon(Icons.swap_horiz),
-              label: const Text('Change photo'),
+              label: const Text('change photo'),
             ),
+          const SizedBox(height: AppSpacing.sm),
+          ElevatedButton.icon(
+            onPressed: _uploadCurrentMoment,
+            icon: const Icon(Icons.cloud_upload_outlined),
+            label: const Text('Upload your moment'),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTextMode(
-    BuildContext context,
-    TextTheme text,
-    ColorScheme colors,
-    String promptText,
-  ) {
+  Widget _buildTextMode(String promptText) {
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(
@@ -526,7 +520,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _InstagramStyleComposer(
+          _MomentComposer(
             preview: RepaintBoundary(
               key: _textCanvasKey,
               child: TextMomentCanvas(
@@ -540,12 +534,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
               ),
             ),
             promptText: promptText,
-            caption: TextField(
+            input: TextField(
               controller: _textMomentController,
               maxLength: 180,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
+                hintText: 'Write your moment...',
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -589,21 +584,27 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
             },
             onStickerToggled: _toggleSticker,
           ),
+          const SizedBox(height: AppSpacing.md),
+          ElevatedButton.icon(
+            onPressed: _uploadCurrentMoment,
+            icon: const Icon(Icons.cloud_upload_outlined),
+            label: const Text('Upload your moment'),
+          ),
         ],
       ),
     );
   }
 }
 
-class _InstagramStyleComposer extends StatelessWidget {
+class _MomentComposer extends StatelessWidget {
   final Widget preview;
   final String promptText;
-  final Widget caption;
+  final Widget input;
 
-  const _InstagramStyleComposer({
+  const _MomentComposer({
     required this.preview,
     required this.promptText,
-    required this.caption,
+    required this.input,
   });
 
   @override
@@ -635,7 +636,7 @@ class _InstagramStyleComposer extends StatelessWidget {
             color: colors.surfaceContainerHighest.withValues(alpha: 0.35),
             borderRadius: AppRadius.medium,
           ),
-          child: caption,
+          child: input,
         ),
       ],
     );

@@ -48,16 +48,25 @@ class ProfileScreen extends ConsumerWidget {
     final hasPendingRequest = pendingRequest != null;
     final requestIsIncoming = pendingRequest?.toUserId == currentUser.id;
 
-    final displayedInterestIds = profile.interestIds;
-
+    final allInterestIds = profile.interestIds;
     final commonInterestIds = isCurrentUser
         ? const <String>[]
         : profile.interestIds.where(currentUser.interestIds.contains).toList();
 
+    final previewInterestIds = isCurrentUser
+        ? allInterestIds
+        : commonInterestIds.isNotEmpty
+        ? commonInterestIds
+        : allInterestIds;
+
+    final interestTitle = isCurrentUser
+        ? 'Interests'
+        : commonInterestIds.isNotEmpty
+        ? 'Common interests'
+        : 'Interests';
+
     final profilePosts = ref.watch(postsByUserProvider(profile.id));
-
     final profileFriendIds = friendshipStore.friendIdsFor(profile.id);
-
     final profileFriends = _usersFromIds(profileFriendIds, userDirectory);
 
     final hasPronouns =
@@ -162,12 +171,20 @@ class ProfileScreen extends ConsumerWidget {
               },
               onAccept: () {
                 final request = pendingRequest;
-                if (request == null) return;
+
+                if (request == null) {
+                  return;
+                }
+
                 friendshipStore.acceptRequest(request.id);
               },
               onDecline: () {
                 final request = pendingRequest;
-                if (request == null) return;
+
+                if (request == null) {
+                  return;
+                }
+
                 friendshipStore.declineRequest(request.id);
               },
             ),
@@ -176,20 +193,11 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.md),
             Text(profile.bio!.trim(), style: text.appBody),
           ],
-          if (commonInterestIds.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text('Common interests', style: text.sectionTitle),
-            const SizedBox(height: AppSpacing.xs),
-            InterestList(
-              interestIds: commonInterestIds,
-              scrollHorizontally: true,
-            ),
-          ],
-          if (displayedInterestIds.isNotEmpty) ...[
+          if (previewInterestIds.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: [
-                Expanded(child: Text('Interests', style: text.sectionTitle)),
+                Expanded(child: Text(interestTitle, style: text.sectionTitle)),
                 TextButton(
                   onPressed: () {
                     _showAllInterests(
@@ -197,7 +205,7 @@ class ProfileScreen extends ConsumerWidget {
                       isCurrentUser
                           ? 'Your interests'
                           : '${profile.displayName}’s interests',
-                      displayedInterestIds,
+                      allInterestIds,
                     );
                   },
                   child: const Text('See all'),
@@ -206,18 +214,19 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             InterestList(
-              interestIds: displayedInterestIds,
-              scrollHorizontally: true,
+              interestIds: previewInterestIds,
+              maxItems: 3,
+              scrollHorizontally: false,
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
           _FriendsSummaryRow(
             title: 'Friends',
             friends: profileFriends,
-            currentUserId: currentUser.id,
             emptyText: isCurrentUser
                 ? 'No friends yet'
                 : 'No friends to show yet',
+            currentUserId: currentUser.id,
           ),
           const SizedBox(height: AppSpacing.xl),
           Text('Moments', style: text.sectionTitle),
@@ -315,7 +324,6 @@ class _FriendsSummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-
     final previewFriends = friends.take(4).toList();
 
     return InkWell(
@@ -390,22 +398,29 @@ class _FriendsSummaryRow extends StatelessWidget {
 class FriendsGridScreen extends StatelessWidget {
   final String title;
   final List<UserProfile> friends;
-  final String? currentUserId;
+  final String currentUserId;
 
   const FriendsGridScreen({
     super.key,
     required this.title,
     required this.friends,
-    this.currentUserId,
+    required this.currentUserId,
   });
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+
     final displayFriends = [...friends]
       ..sort((first, second) {
-        if (first.id == currentUserId) return -1;
-        if (second.id == currentUserId) return 1;
+        if (first.id == currentUserId) {
+          return -1;
+        }
+
+        if (second.id == currentUserId) {
+          return 1;
+        }
+
         return first.displayName.compareTo(second.displayName);
       });
 
