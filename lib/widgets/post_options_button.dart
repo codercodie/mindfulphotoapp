@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/report_reason.dart';
+import '../screens/edit_post_screen.dart';
 import '../state/moderation_store.dart';
+import '../state/post_store.dart';
 import '../theme/text_styles.dart';
 
 class PostOptionsButton extends ConsumerWidget {
@@ -22,7 +24,7 @@ class PostOptionsButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return IconButton(
-      tooltip: 'post options',
+      tooltip: 'Post options',
       onPressed: () {
         _showPostOptions(context, ref);
       },
@@ -43,10 +45,38 @@ class PostOptionsButton extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!isOwnPost) ...[
+                if (isOwnPost) ...[
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text('Edit'),
+                    subtitle: const Text(
+                      'Update the caption or re-crop your moment.',
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => EditPostScreen(postId: postId),
+                        ),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline),
+                    title: const Text('Delete'),
+                    subtitle: const Text(
+                      'Remove this moment from your profile and feed.',
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _confirmDelete(context, ref);
+                    },
+                  ),
+                ] else ...[
                   ListTile(
                     leading: const Icon(Icons.visibility_off_outlined),
-                    title: const Text('hide this post'),
+                    title: const Text('Hide this post'),
                     subtitle: const Text('Remove it from your feed.'),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
@@ -55,12 +85,12 @@ class PostOptionsButton extends ConsumerWidget {
                           .read(moderationStoreProvider.notifier)
                           .hidePost(postId);
 
-                      _showMessage(context, 'post hidden');
+                      _showMessage(context, 'Post hidden');
                     },
                   ),
                   ListTile(
                     leading: const Icon(Icons.flag_outlined),
-                    title: const Text('report this post'),
+                    title: const Text('Report this post'),
                     subtitle: const Text(
                       'Tell us about a safety or policy concern.',
                     ),
@@ -71,21 +101,14 @@ class PostOptionsButton extends ConsumerWidget {
                   ),
                   ListTile(
                     leading: const Icon(Icons.block_outlined),
-                    title: Text('block @$authorUsername'),
+                    title: Text('Block @$authorUsername'),
                     subtitle: const Text('You will no longer see each other.'),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
                       _confirmBlock(context, ref);
                     },
                   ),
-                ] else
-                  const ListTile(
-                    leading: Icon(Icons.info_outline),
-                    title: Text('your post'),
-                    subtitle: Text(
-                      'Editing and deleting your own posts can be added next.',
-                    ),
-                  ),
+                ],
               ],
             ),
           ),
@@ -116,7 +139,7 @@ class PostOptionsButton extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                   child: Text(
-                    'why are you reporting this?',
+                    'Why are you reporting this?',
                     style: text.quicksandHeading.copyWith(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
@@ -162,17 +185,16 @@ class PostOptionsButton extends ConsumerWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('report received'),
+          title: const Text('Report Submitted'),
           content: const Text(
-            'Thank you. This prototype stores the report locally. '
-            'A production version will send it to the moderation service.',
+            'Thank you for reporting this post.\nOur team will review it and take appropriate action.',
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop();
               },
-              child: const Text('done'),
+              child: const Text('Done'),
             ),
           ],
         );
@@ -185,23 +207,24 @@ class PostOptionsButton extends ConsumerWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text('block @$authorUsername?'),
-          content: const Text(
-            'Their posts and profile will be hidden from you. '
-            'They will not be notified.',
+          title: Text('Block @$authorUsername?'),
+          content: Text(
+            '@$authorUsername will be hidden from you.\n'
+            'The user will not be notified.\n'
+            'You can view currently blocked users in your settings.',
           ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop(false);
               },
-              child: const Text('cancel'),
+              child: const Text('Cancel'),
             ),
             FilledButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
-              child: const Text('block'),
+              child: Text('Block'),
             ),
           ],
         );
@@ -215,7 +238,7 @@ class PostOptionsButton extends ConsumerWidget {
     ref.read(moderationStoreProvider.notifier).blockUser(authorId);
 
     if (context.mounted) {
-      _showMessage(context, '@$authorUsername blocked');
+      _showMessage(context, '@$authorUsername blocked.');
     }
   }
 
@@ -225,5 +248,44 @@ class PostOptionsButton extends ConsumerWidget {
     messenger.showSnackBar(
       SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete this moment?'),
+          content: const Text(
+            'This removes the moment from your profile and feed.\n\n'
+            'This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true) {
+      return;
+    }
+
+    ref.read(postStoreProvider.notifier).deletePost(postId);
+
+    if (context.mounted) {
+      _showMessage(context, 'Moment deleted.');
+    }
   }
 }

@@ -38,17 +38,18 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int selectedIndex = 0;
 
-  final List<GlobalKey<NavigatorState>> _navigatorKeys = [
-    GlobalKey<NavigatorState>(),
-    GlobalKey<NavigatorState>(),
-    GlobalKey<NavigatorState>(),
-    GlobalKey<NavigatorState>(),
-  ];
+  late final List<GlobalKey<NavigatorState>> _navigatorKeys;
 
-  // Home should keep its scroll position. The other tabs should feel fresh
-  // whenever you switch to them, so these counters rebuild those tab
-  // Navigators when selected.
-  final List<int> _tabResetCounters = [0, 0, 0, 0];
+  @override
+  void initState() {
+    super.initState();
+
+    _navigatorKeys = List.generate(4, (_) => GlobalKey<NavigatorState>());
+  }
+
+  void _resetTab(int index) {
+    _navigatorKeys[index] = GlobalKey<NavigatorState>();
+  }
 
   void _selectTab(int index) {
     if (index == selectedIndex) {
@@ -56,7 +57,7 @@ class _MainNavigationState extends State<MainNavigation> {
         _navigatorKeys[index].currentState?.popUntil((route) => route.isFirst);
       } else {
         setState(() {
-          _tabResetCounters[index]++;
+          _resetTab(index);
         });
       }
 
@@ -64,11 +65,11 @@ class _MainNavigationState extends State<MainNavigation> {
     }
 
     setState(() {
-      selectedIndex = index;
-
       if (index != 0) {
-        _tabResetCounters[index]++;
+        _resetTab(index);
       }
+
+      selectedIndex = index;
     });
   }
 
@@ -84,6 +85,7 @@ class _MainNavigationState extends State<MainNavigation> {
       setState(() {
         selectedIndex = 0;
       });
+
       return false;
     }
 
@@ -99,6 +101,7 @@ class _MainNavigationState extends State<MainNavigation> {
         onMomentSaved: () {
           setState(() {
             selectedIndex = 0;
+            _resetTab(2);
           });
 
           _navigatorKeys[0].currentState?.popUntil((route) => route.isFirst);
@@ -126,7 +129,6 @@ class _MainNavigationState extends State<MainNavigation> {
           children: [
             for (var index = 0; index < screens.length; index++)
               _TabNavigator(
-                key: ValueKey('tab_$index-${_tabResetCounters[index]}'),
                 navigatorKey: _navigatorKeys[index],
                 child: screens[index],
               ),
@@ -169,11 +171,7 @@ class _TabNavigator extends StatelessWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   final Widget child;
 
-  const _TabNavigator({
-    super.key,
-    required this.navigatorKey,
-    required this.child,
-  });
+  const _TabNavigator({required this.navigatorKey, required this.child});
 
   @override
   Widget build(BuildContext context) {

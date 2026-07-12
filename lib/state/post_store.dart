@@ -24,6 +24,27 @@ class PostStore extends Notifier<List<Post>> {
     state = [post, ...state];
   }
 
+  void updatePost({
+    required String postId,
+    required String caption,
+    String? imagePath,
+  }) {
+    state = [
+      for (final post in state)
+        if (post.id == postId)
+          post.copyWith(
+            caption: caption,
+            imagePath: imagePath ?? post.imagePath,
+          )
+        else
+          post,
+    ];
+  }
+
+  void deletePost(String postId) {
+    state = state.where((post) => post.id != postId).toList();
+  }
+
   void setUserReactions(String postId, Set<Reaction> selectedReactions) {
     final limitedReactions = selectedReactions.take(5).toSet();
 
@@ -38,8 +59,7 @@ class PostStore extends Notifier<List<Post>> {
 
   Post _updateUserReactions(Post post, Set<Reaction> selectedReactions) {
     final updatedCounts = Map<Reaction, int>.from(post.reactions);
-
-    final previousReactions = post.currentUserReactions;
+    final previousReactions = Set<Reaction>.from(post.currentUserReactions);
 
     final removedReactions = previousReactions.difference(selectedReactions);
 
