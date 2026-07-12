@@ -214,6 +214,7 @@ class ProfileScreen extends ConsumerWidget {
           _FriendsSummaryRow(
             title: 'Friends',
             friends: profileFriends,
+            currentUserId: currentUser.id,
             emptyText: isCurrentUser
                 ? 'No friends yet'
                 : 'No friends to show yet',
@@ -301,11 +302,13 @@ class _FriendsSummaryRow extends StatelessWidget {
   final String title;
   final List<UserProfile> friends;
   final String emptyText;
+  final String currentUserId;
 
   const _FriendsSummaryRow({
     required this.title,
     required this.friends,
     required this.emptyText,
+    required this.currentUserId,
   });
 
   @override
@@ -322,8 +325,11 @@ class _FriendsSummaryRow extends StatelessWidget {
           : () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) =>
-                      FriendsGridScreen(title: title, friends: friends),
+                  builder: (_) => FriendsGridScreen(
+                    title: title,
+                    friends: friends,
+                    currentUserId: currentUserId,
+                  ),
                 ),
               );
             },
@@ -384,16 +390,24 @@ class _FriendsSummaryRow extends StatelessWidget {
 class FriendsGridScreen extends StatelessWidget {
   final String title;
   final List<UserProfile> friends;
+  final String? currentUserId;
 
   const FriendsGridScreen({
     super.key,
     required this.title,
     required this.friends,
+    this.currentUserId,
   });
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final displayFriends = [...friends]
+      ..sort((first, second) {
+        if (first.id == currentUserId) return -1;
+        if (second.id == currentUserId) return 1;
+        return first.displayName.compareTo(second.displayName);
+      });
 
     return Scaffold(
       appBar: AppBar(title: Text(title, style: text.screenTitle)),
@@ -410,9 +424,9 @@ class FriendsGridScreen extends StatelessWidget {
           crossAxisSpacing: AppSpacing.md,
           childAspectRatio: 0.88,
         ),
-        itemCount: friends.length,
+        itemCount: displayFriends.length,
         itemBuilder: (context, index) {
-          return _FriendGridCard(friend: friends[index]);
+          return _FriendGridCard(friend: displayFriends[index]);
         },
       ),
     );
