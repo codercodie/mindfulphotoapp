@@ -1,4 +1,4 @@
-class Glimmer {
+class Moment {
   final String id;
   final String prompt;
   final String caption;
@@ -6,7 +6,7 @@ class Glimmer {
   final DateTime createdAt;
   final bool isFavorite;
 
-  Glimmer({
+  Moment({
     required this.id,
     required this.prompt,
     required this.caption,

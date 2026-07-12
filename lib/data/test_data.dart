@@ -1,4 +1,4 @@
-import 'package:spark/models/memory.dart' show Glimmer;
+import 'package:spark/models/memory.dart' show Moment;
 
 const prompts = [
   "something that made you smile.",
@@ -10,8 +10,8 @@ const prompts = [
   "something or somewhere that makes you feel safe.",
 ];
 
-List<Glimmer> sampleMemories = [
-  Glimmer(
+List<Moment> sampleMemories = [
+  Moment(
     id: '1',
     prompt: 'something that made you smile.',
     caption: 'morning coffee in the sunshine.',
@@ -19,7 +19,7 @@ List<Glimmer> sampleMemories = [
     createdAt: DateTime(2026, 6, 18),
     isFavorite: false,
   ),
-  Glimmer(
+  Moment(
     id: '2',
     prompt: 'a quiet moment worth remembering.',
     caption: 'the cat sleeping by the window.',
@@ -27,7 +27,7 @@ List<Glimmer> sampleMemories = [
     createdAt: DateTime(2026, 6, 17),
     isFavorite: true,
   ),
-  Glimmer(
+  Moment(
     id: '3',
     prompt: 'a little bit of light.',
     caption: 'sunset over the park.',

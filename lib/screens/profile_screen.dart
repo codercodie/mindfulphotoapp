@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/user_profile.dart';
+import '../state/friendship_store.dart';
 import '../state/post_store.dart';
 import '../state/profile_store.dart';
 import '../state/user_directory.dart';
@@ -25,6 +27,10 @@ class ProfileScreen extends ConsumerWidget {
     final currentUser = ref.watch(profileStoreProvider);
     final targetUserId = userId ?? currentUser.id;
     final profile = ref.watch(userByIdProvider(targetUserId));
+    final userDirectory = ref.watch(userDirectoryProvider);
+
+    ref.watch(friendshipStoreProvider);
+    final friendshipStore = ref.read(friendshipStoreProvider.notifier);
 
     if (profile == null) {
       return const Scaffold(body: Center(child: Text('profile not found')));
@@ -32,25 +38,39 @@ class ProfileScreen extends ConsumerWidget {
 
     final isCurrentUser = profile.id == currentUser.id;
 
+    final isFriend = friendshipStore.areFriends(currentUser.id, profile.id);
+
+    final pendingRequest = friendshipStore.requestBetween(
+      currentUser.id,
+      profile.id,
+    );
+
+    final hasPendingRequest = pendingRequest != null;
+    final requestIsIncoming = pendingRequest?.toUserId == currentUser.id;
+
     final displayedInterestIds = isCurrentUser
         ? profile.interestIds
         : profile.interestIds.where(currentUser.interestIds.contains).toList();
 
     final interestHeading = isCurrentUser ? 'interests' : 'common interests';
 
-    const interestPreviewLimit = 5;
+    const interestPreviewLimit = 3;
 
     final hasMoreInterests = displayedInterestIds.length > interestPreviewLimit;
 
     final profilePosts = ref.watch(postsByUserProvider(profile.id));
 
+    final profileFriendIds = _friendIdsForProfile(profile, friendshipStore);
+
+    final profileFriends = _usersFromIds(profileFriendIds, userDirectory);
+
     final hasPronouns =
         profile.pronouns != null && profile.pronouns!.trim().isNotEmpty;
 
-    final hasBio = profile.bio!.trim().isNotEmpty;
+    final hasBio = profile.bio != null && profile.bio!.trim().isNotEmpty;
 
-    final glimmerCount = profilePosts.length;
-    final glimmerLabel = glimmerCount == 1 ? 'glimmer' : 'glimmers';
+    final momentCount = profilePosts.length;
+    final momentLabel = momentCount == 1 ? 'moment' : 'moments';
 
     return Scaffold(
       appBar: AppBar(
@@ -77,12 +97,7 @@ class ProfileScreen extends ConsumerWidget {
               },
               icon: const Icon(Icons.settings_outlined),
             ),
-          ] else
-            IconButton(
-              tooltip: 'add',
-              onPressed: () {},
-              icon: const Icon(Icons.person_add_outlined),
-            ),
+          ],
           const SizedBox(width: AppSpacing.xs),
         ],
       ),
@@ -108,7 +123,6 @@ class ProfileScreen extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: text.screenTitle,
                       ),
-
                       if (hasPronouns) ...[
                         const SizedBox(height: AppSpacing.xs / 2),
                         Text(
@@ -118,20 +132,16 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                         ),
                       ],
-
                       const SizedBox(height: AppSpacing.xs),
-
                       Text(
-                        '$glimmerCount $glimmerLabel',
+                        '$momentCount $momentLabel',
                         style: text.label.copyWith(color: colors.primary),
                       ),
                     ],
                   ),
                 ),
               ),
-
               const SizedBox(width: AppSpacing.lg),
-
               ProfileAvatar(
                 imagePath: profile.profileImagePath,
                 size: 96,
@@ -139,6 +149,33 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ],
           ),
+          if (!isCurrentUser) ...[
+            const SizedBox(height: AppSpacing.md),
+            _FriendActionButton(
+              isFriend: isFriend,
+              hasPendingRequest: hasPendingRequest,
+              requestIsIncoming: requestIsIncoming,
+              onAddFriend: () {
+                friendshipStore.sendRequest(
+                  fromUserId: currentUser.id,
+                  toUserId: profile.id,
+                );
+              },
+              onRemoveFriend: () {
+                friendshipStore.removeFriend(currentUser.id, profile.id);
+              },
+              onAccept: () {
+                final request = pendingRequest;
+                if (request == null) return;
+                friendshipStore.acceptRequest(request.id);
+              },
+              onDecline: () {
+                final request = pendingRequest;
+                if (request == null) return;
+                friendshipStore.declineRequest(request.id);
+              },
+            ),
+          ],
           if (hasBio) ...[
             const SizedBox(height: AppSpacing.md),
             Text(profile.bio!.trim(), style: text.appBody),
@@ -170,14 +207,22 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.xl),
-          Text('glimmers', style: text.sectionTitle),
+          _FriendsSummaryRow(
+            title: 'friends',
+            friends: profileFriends,
+            emptyText: isCurrentUser
+                ? 'no friends yet'
+                : 'no friends to show yet',
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Text('Moments', style: text.sectionTitle),
           const SizedBox(height: AppSpacing.sm),
           if (profilePosts.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
               child: Center(
                 child: Text(
-                  'no glimmers yet',
+                  'no moments yet',
                   textAlign: TextAlign.center,
                   style: text.appBody.copyWith(
                     color: colors.onSurface.withValues(alpha: 0.68),
@@ -246,4 +291,267 @@ class ProfileScreen extends ConsumerWidget {
       },
     );
   }
+}
+
+class _FriendsSummaryRow extends StatelessWidget {
+  final String title;
+  final List<UserProfile> friends;
+  final String emptyText;
+
+  const _FriendsSummaryRow({
+    required this.title,
+    required this.friends,
+    required this.emptyText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+
+    final previewFriends = friends.take(4).toList();
+
+    return InkWell(
+      borderRadius: AppRadius.medium,
+      onTap: friends.isEmpty
+          ? null
+          : () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      FriendsGridScreen(title: title, friends: friends),
+                ),
+              );
+            },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '$title (${friends.length})',
+                style: text.sectionTitle,
+              ),
+            ),
+            if (friends.isEmpty)
+              Text(
+                emptyText,
+                style: text.meta.copyWith(
+                  color: colors.onSurface.withValues(alpha: 0.68),
+                ),
+              )
+            else ...[
+              SizedBox(
+                width: 112,
+                height: 34,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var index = 0; index < previewFriends.length; index++)
+                      Positioned(
+                        left: index * 24,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colors.surface, width: 2),
+                          ),
+                          child: ProfileAvatar(
+                            imagePath: previewFriends[index].profileImagePath,
+                            radius: 16,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Icon(
+                Icons.chevron_right,
+                color: colors.onSurface.withValues(alpha: 0.58),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class FriendsGridScreen extends StatelessWidget {
+  final String title;
+  final List<UserProfile> friends;
+
+  const FriendsGridScreen({
+    super.key,
+    required this.title,
+    required this.friends,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(title, style: text.screenTitle)),
+      body: GridView.builder(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenHorizontal,
+          AppSpacing.md,
+          AppSpacing.screenHorizontal,
+          AppSpacing.screenBottom,
+        ),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: AppSpacing.md,
+          crossAxisSpacing: AppSpacing.md,
+          childAspectRatio: 0.88,
+        ),
+        itemCount: friends.length,
+        itemBuilder: (context, index) {
+          return _FriendGridCard(friend: friends[index]);
+        },
+      ),
+    );
+  }
+}
+
+class _FriendGridCard extends StatelessWidget {
+  final UserProfile friend;
+
+  const _FriendGridCard({required this.friend});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+
+    return InkWell(
+      borderRadius: AppRadius.large,
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => ProfileScreen(userId: friend.id)),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: AppRadius.large,
+          border: Border.all(color: colors.onSurface.withValues(alpha: 0.12)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ProfileAvatar(
+              imagePath: friend.profileImagePath,
+              size: 78,
+              square: true,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              friend.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: text.cardTitle,
+            ),
+            const SizedBox(height: AppSpacing.xs / 2),
+            Text(
+              '@${friend.username}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: text.meta.copyWith(
+                color: colors.onSurface.withValues(alpha: 0.62),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FriendActionButton extends StatelessWidget {
+  final bool isFriend;
+  final bool hasPendingRequest;
+  final bool requestIsIncoming;
+  final VoidCallback onAddFriend;
+  final VoidCallback onRemoveFriend;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+
+  const _FriendActionButton({
+    required this.isFriend,
+    required this.hasPendingRequest,
+    required this.requestIsIncoming,
+    required this.onAddFriend,
+    required this.onRemoveFriend,
+    required this.onAccept,
+    required this.onDecline,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isFriend) {
+      return OutlinedButton.icon(
+        onPressed: onRemoveFriend,
+        icon: const Icon(Icons.person_remove_outlined),
+        label: const Text('remove friend'),
+      );
+    }
+
+    if (hasPendingRequest && requestIsIncoming) {
+      return Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: onDecline,
+              child: const Text('decline'),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: ElevatedButton.icon(
+              onPressed: onAccept,
+              icon: const Icon(Icons.check),
+              label: const Text('accept'),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (hasPendingRequest) {
+      return OutlinedButton.icon(
+        onPressed: null,
+        icon: const Icon(Icons.hourglass_top),
+        label: const Text('request sent'),
+      );
+    }
+
+    return ElevatedButton.icon(
+      onPressed: onAddFriend,
+      icon: const Icon(Icons.person_add_outlined),
+      label: const Text('add friend'),
+    );
+  }
+}
+
+Set<String> _friendIdsForProfile(
+  UserProfile profile,
+  FriendshipStore friendshipStore,
+) {
+  return {...profile.friendIds, ...friendshipStore.friendIdsFor(profile.id)}
+    ..remove(profile.id);
+}
+
+List<UserProfile> _usersFromIds(
+  Set<String> ids,
+  Map<String, UserProfile> userDirectory,
+) {
+  return ids.map((id) => userDirectory[id]).whereType<UserProfile>().toList()
+    ..sort((first, second) {
+      return first.displayName.compareTo(second.displayName);
+    });
 }

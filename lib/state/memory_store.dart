@@ -1,3 +1,3 @@
 import 'package:spark/models/memory.dart';
 
-List<Glimmer> memories = [];
+List<Moment> memories = [];

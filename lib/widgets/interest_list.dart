@@ -46,7 +46,7 @@ class InterestList extends StatelessWidget {
         ? interests
         : interests.take(maxItems!).toList();
 
-    final chips = visibleInterests.map((interest) {
+    Widget chipFor(InterestOption interest) {
       return Chip(
         visualDensity: VisualDensity.compact,
         backgroundColor: colors.surface,
@@ -55,25 +55,31 @@ class InterestList extends StatelessWidget {
         avatar: Text(interest.emoji),
         label: Text(interest.id, style: text.appBody),
       );
-    }).toList();
+    }
 
     if (!scrollHorizontally) {
       return Wrap(
         alignment: alignment,
         spacing: AppSpacing.xs,
         runSpacing: AppSpacing.xs,
-        children: chips,
+        children: visibleInterests.map(chipFor).toList(),
       );
     }
 
     return SizedBox(
-      height: 44,
+      height: 58,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
         physics: const BouncingScrollPhysics(),
-        itemCount: chips.length,
+        itemCount: visibleInterests.length,
         separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
-        itemBuilder: (_, index) => chips[index],
+        itemBuilder: (_, index) {
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: chipFor(visibleInterests[index]),
+          );
+        },
       ),
     );
   }

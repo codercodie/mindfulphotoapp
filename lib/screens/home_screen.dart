@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../content/interests.dart';
 import '../models/post.dart';
 import '../models/user_profile.dart';
+import '../state/friendship_store.dart';
 import '../state/moderation_store.dart';
 import '../state/post_store.dart';
 import '../state/profile_store.dart';
@@ -21,33 +22,38 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-
     final currentUser = ref.watch(profileStoreProvider);
     final posts = ref.watch(postStoreProvider);
     final userDirectory = ref.watch(userDirectoryProvider);
     final moderation = ref.watch(moderationStoreProvider);
+
+    ref.watch(friendshipStoreProvider);
+    final friendshipStore = ref.read(friendshipStoreProvider.notifier);
 
     final visiblePosts = posts.where((post) {
       return !moderation.hiddenPostIds.contains(post.id) &&
           !moderation.blockedUserIds.contains(post.authorId);
     }).toList();
 
-    final followingPosts = visiblePosts.where((post) {
+    final friendPosts = visiblePosts.where((post) {
       return post.authorId == currentUser.id ||
-          currentUser.friendIds.contains(post.authorId);
+          friendshipStore.areFriends(currentUser.id, post.authorId);
     }).toList();
 
     final suggestedUsers =
-        userDirectory.values
-            .where((user) => user.id != currentUser.id)
-            .where((user) => !moderation.blockedUserIds.contains(user.id))
-            .where((user) => _sharedInterestCount(currentUser, user) > 0)
-            .toList()
-          ..sort((first, second) {
-            final firstShared = _sharedInterestCount(currentUser, first);
-            final secondShared = _sharedInterestCount(currentUser, second);
-            return secondShared.compareTo(firstShared);
-          });
+        userDirectory.values.where((user) {
+          if (user.id == currentUser.id) return false;
+          if (moderation.blockedUserIds.contains(user.id)) return false;
+          if (friendshipStore.areFriends(currentUser.id, user.id)) {
+            return false;
+          }
+
+          return _sharedInterestCount(currentUser, user) > 0;
+        }).toList()..sort((first, second) {
+          final firstShared = _sharedInterestCount(currentUser, first);
+          final secondShared = _sharedInterestCount(currentUser, second);
+          return secondShared.compareTo(firstShared);
+        });
 
     return DefaultTabController(
       length: 2,
@@ -76,7 +82,7 @@ class HomeScreen extends ConsumerWidget {
         ),
         body: TabBarView(
           children: [
-            _FollowingTab(posts: followingPosts),
+            _FriendsTab(posts: friendPosts),
             _DiscoverTab(currentUser: currentUser, users: suggestedUsers),
           ],
         ),
@@ -85,15 +91,15 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _FollowingTab extends StatelessWidget {
+class _FriendsTab extends StatelessWidget {
   final List<Post> posts;
 
-  const _FollowingTab({required this.posts});
+  const _FriendsTab({required this.posts});
 
   @override
   Widget build(BuildContext context) {
     if (posts.isEmpty) {
-      return const _EmptyFollowingView();
+      return const _EmptyFriendsView();
     }
 
     return ListView(
@@ -114,8 +120,8 @@ class _FollowingTab extends StatelessWidget {
   }
 }
 
-class _EmptyFollowingView extends StatelessWidget {
-  const _EmptyFollowingView();
+class _EmptyFriendsView extends StatelessWidget {
+  const _EmptyFriendsView();
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +141,7 @@ class _EmptyFollowingView extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Your home feed is quiet, take a moment to breathe 😌',
+              'your home feed is quiet',
               textAlign: TextAlign.center,
               style: text.quicksandHeading.copyWith(
                 fontSize: 21,
@@ -144,7 +150,7 @@ class _EmptyFollowingView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Glimmer is more fun when you follow people and add friends! ❤️',
+              'add friends to see their moments here.',
               textAlign: TextAlign.center,
               style: text.quicksandBody.copyWith(
                 color: colors.onSurface.withValues(alpha: 0.68),
@@ -179,7 +185,7 @@ class _DiscoverTab extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'no shared-interest matches yet',
+            'no new people to discover right now',
             textAlign: TextAlign.center,
             style: text.quicksandHeading.copyWith(
               fontSize: 21,
@@ -202,8 +208,9 @@ class _DiscoverTab extends StatelessWidget {
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) =>
-                        const InterestSelectionScreen(initialInterestIds: []),
+                    builder: (_) => InterestSelectionScreen(
+                      initialInterestIds: currentUser.interestIds,
+                    ),
                   ),
                 );
               },

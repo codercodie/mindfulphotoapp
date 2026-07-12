@@ -44,7 +44,7 @@ class _MainNavigationState extends State<MainNavigation> {
       const HomeScreen(),
       const NotificationsScreen(),
       UploadScreen(
-        onGlimmerSaved: () {
+        onMomentSaved: () {
           setState(() {
             selectedIndex = 0;
           });
@@ -78,7 +78,7 @@ class _MainNavigationState extends State<MainNavigation> {
           NavigationDestination(
             icon: Icon(Icons.add_outlined),
             selectedIcon: Icon(Icons.add),
-            label: 'add glimmer',
+            label: 'add moment',
           ),
           // NavigationDestination(
           //   icon: Icon(Icons.group_outlined),

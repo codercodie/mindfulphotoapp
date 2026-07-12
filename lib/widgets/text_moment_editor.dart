@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../content/text_glimmer_options.dart';
+import '../content/text_moment_options.dart';
 import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
 
 enum TextEditorSection { background, font, size, alignment, stickers }
 
-class TextGlimmerCanvas extends StatelessWidget {
+class TextMomentCanvas extends StatelessWidget {
   final String text;
-  final TextGlimmerBackground background;
-  final TextGlimmerFont font;
+  final TextMomentBackground background;
+  final TextMomentFont font;
   final double fontSize;
   final TextAlign textAlign;
   final List<String> stickers;
 
-  const TextGlimmerCanvas({
+  const TextMomentCanvas({
     super.key,
     required this.text,
     required this.background,
@@ -121,22 +121,22 @@ class _Sticker extends StatelessWidget {
   }
 }
 
-class TextGlimmerControls extends StatelessWidget {
+class TextMomentControls extends StatelessWidget {
   final TextEditingController textController;
-  final TextGlimmerBackground selectedBackground;
-  final TextGlimmerFont selectedFont;
+  final TextMomentBackground selectedBackground;
+  final TextMomentFont selectedFont;
   final double fontSize;
   final TextAlign textAlign;
   final List<String> selectedStickers;
   final TextEditorSection selectedSection;
   final ValueChanged<TextEditorSection> onSectionChanged;
-  final ValueChanged<TextGlimmerBackground> onBackgroundChanged;
-  final ValueChanged<TextGlimmerFont> onFontChanged;
+  final ValueChanged<TextMomentBackground> onBackgroundChanged;
+  final ValueChanged<TextMomentFont> onFontChanged;
   final ValueChanged<double> onFontSizeChanged;
   final ValueChanged<TextAlign> onTextAlignChanged;
   final ValueChanged<String> onStickerToggled;
 
-  const TextGlimmerControls({
+  const TextMomentControls({
     super.key,
     required this.textController,
     required this.selectedBackground,
@@ -246,10 +246,10 @@ class TextGlimmerControls extends StatelessWidget {
           height: 66,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: textGlimmerBackgrounds.length,
+            itemCount: textMomentBackgrounds.length,
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
             itemBuilder: (context, index) {
-              final option = textGlimmerBackgrounds[index];
+              final option = textMomentBackgrounds[index];
               final isSelected = option.id == selectedBackground.id;
 
               return InkWell(
@@ -290,10 +290,10 @@ class TextGlimmerControls extends StatelessWidget {
           height: 48,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: textGlimmerFonts.length,
+            itemCount: textMomentFonts.length,
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
             itemBuilder: (context, index) {
-              final option = textGlimmerFonts[index];
+              final option = textMomentFonts[index];
               return ChoiceChip(
                 label: Text(option.name),
                 selected: option.id == selectedFont.id,
@@ -359,10 +359,10 @@ class TextGlimmerControls extends StatelessWidget {
           height: 48,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: textGlimmerStickers.length,
+            itemCount: textMomentStickers.length,
             separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
             itemBuilder: (context, index) {
-              final sticker = textGlimmerStickers[index];
+              final sticker = textMomentStickers[index];
               final selected = selectedStickers.contains(sticker);
 
               return FilterChip(

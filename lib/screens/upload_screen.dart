@@ -10,19 +10,19 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
 import '../config/app_config.dart';
-import '../content/text_glimmer_options.dart';
+import '../content/text_moment_options.dart';
 import '../models/post.dart';
 import '../models/reaction.dart';
 import '../state/post_store.dart';
 import '../state/profile_store.dart';
 import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
-import '../widgets/text_glimmer_editor.dart';
+import '../widgets/text_moment_editor.dart';
 
 class UploadScreen extends ConsumerStatefulWidget {
-  final VoidCallback? onGlimmerSaved;
+  final VoidCallback? onMomentSaved;
 
-  const UploadScreen({super.key, this.onGlimmerSaved});
+  const UploadScreen({super.key, this.onMomentSaved});
 
   @override
   ConsumerState<UploadScreen> createState() => _UploadScreenState();
@@ -34,14 +34,14 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
   final ImagePicker _picker = ImagePicker();
   final TextEditingController _captionController = TextEditingController();
-  final TextEditingController _textGlimmerController = TextEditingController();
+  final TextEditingController _textMomentController = TextEditingController();
   final GlobalKey _textCanvasKey = GlobalKey();
 
   late final TabController _tabController;
   XFile? _selectedImage;
 
-  TextGlimmerBackground _selectedBackground = textGlimmerBackgrounds.first;
-  TextGlimmerFont _selectedFont = textGlimmerFonts.first;
+  TextMomentBackground _selectedBackground = textMomentBackgrounds.first;
+  TextMomentFont _selectedFont = textMomentFonts.first;
   double _fontSize = 30;
   TextAlign _textAlign = TextAlign.center;
   final List<String> _selectedStickers = [];
@@ -54,7 +54,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     _tabController = TabController(length: 2, vsync: this);
 
     _tabController.addListener(_handleTabChange);
-    _textGlimmerController.addListener(_refreshTextPreview);
+    _textMomentController.addListener(_refreshTextPreview);
   }
 
   void _handleTabChange() {
@@ -204,7 +204,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     ).copy(path.join(postsDirectory.path, '$postId$extension'));
   }
 
-  Future<File?> _renderTextGlimmerToFile(String postId) async {
+  Future<File?> _renderTextMomentToFile(String postId) async {
     await WidgetsBinding.instance.endOfFrame;
 
     final boundary =
@@ -260,12 +260,12 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Glimmer saved')));
+    ).showSnackBar(const SnackBar(content: Text('Moment saved')));
 
-    widget.onGlimmerSaved?.call();
+    widget.onMomentSaved?.call();
   }
 
-  Future<void> _confirmPhotoGlimmer() async {
+  Future<void> _confirmPhotoMoment() async {
     final selectedImage = _selectedImage;
 
     if (selectedImage == null) {
@@ -298,24 +298,24 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         _captionController.clear();
       });
     } catch (error) {
-      _showMessage('Could not save glimmer: $error');
+      _showMessage('Could not save moment: $error');
     }
   }
 
-  Future<void> _confirmTextGlimmer() async {
-    final glimmerText = _textGlimmerController.text.trim();
+  Future<void> _confirmTextMoment() async {
+    final momentText = _textMomentController.text.trim();
 
-    if (glimmerText.isEmpty) {
-      _showMessage('Add a few words to your glimmer first.');
+    if (momentText.isEmpty) {
+      _showMessage('Add a few words to your moment first.');
       return;
     }
 
     try {
       final postId = 'post_${DateTime.now().microsecondsSinceEpoch}';
-      final renderedFile = await _renderTextGlimmerToFile(postId);
+      final renderedFile = await _renderTextMomentToFile(postId);
 
       if (renderedFile == null) {
-        throw StateError('The text glimmer could not be rendered');
+        throw StateError('The text moment could not be rendered');
       }
 
       await _savePost(imageFile: renderedFile, postId: postId, caption: '');
@@ -325,16 +325,16 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       }
 
       setState(() {
-        _textGlimmerController.clear();
-        _selectedBackground = textGlimmerBackgrounds.first;
-        _selectedFont = textGlimmerFonts.first;
+        _textMomentController.clear();
+        _selectedBackground = textMomentBackgrounds.first;
+        _selectedFont = textMomentFonts.first;
         _fontSize = 30;
         _textAlign = TextAlign.center;
         _selectedStickers.clear();
         _selectedEditorSection = TextEditorSection.background;
       });
     } catch (error) {
-      _showMessage('Could not save glimmer: $error');
+      _showMessage('Could not save moment: $error');
     }
   }
 
@@ -374,7 +374,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
 
     _captionController.dispose();
 
-    _textGlimmerController
+    _textMomentController
       ..removeListener(_refreshTextPreview)
       ..dispose();
 
@@ -474,9 +474,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    hasSelectedImage
-                        ? 'Your glimmer'
-                        : 'Capture today’s glimmer',
+                    hasSelectedImage ? 'Your moment' : 'Capture today’s moment',
                     textAlign: TextAlign.center,
                     style: text.screenTitle,
                   ),
@@ -516,7 +514,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                             maxLength: captionLimit,
                             textCapitalization: TextCapitalization.sentences,
                             decoration: const InputDecoration(
-                              hintText: 'Caption your glimmer...',
+                              hintText: 'Caption your moment...',
                               filled: false,
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
@@ -540,7 +538,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                         const SizedBox(width: AppSpacing.sm),
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: _confirmPhotoGlimmer,
+                            onPressed: _confirmPhotoMoment,
                             icon: const Icon(Icons.auto_awesome),
                             label: const Text('Share'),
                           ),
@@ -581,8 +579,8 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                 ),
                 child: RepaintBoundary(
                   key: _textCanvasKey,
-                  child: TextGlimmerCanvas(
-                    text: _textGlimmerController.text,
+                  child: TextMomentCanvas(
+                    text: _textMomentController.text,
                     background: _selectedBackground,
                     font: _selectedFont,
                     fontSize: _fontSize,
@@ -619,8 +617,8 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                     const SizedBox(height: AppSpacing.xs),
                     Text(promptText, style: text.promptText),
                     const SizedBox(height: AppSpacing.lg),
-                    TextGlimmerControls(
-                      textController: _textGlimmerController,
+                    TextMomentControls(
+                      textController: _textMomentController,
                       selectedBackground: _selectedBackground,
                       selectedFont: _selectedFont,
                       fontSize: _fontSize,
@@ -656,9 +654,9 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     ElevatedButton.icon(
-                      onPressed: _confirmTextGlimmer,
+                      onPressed: _confirmTextMoment,
                       icon: const Icon(Icons.auto_awesome),
-                      label: const Text('Share text glimmer'),
+                      label: const Text('Share text moment'),
                     ),
                   ],
                 ),
@@ -682,7 +680,7 @@ class _UploadIllustration extends StatelessWidget {
       height: 280,
       width: double.infinity,
       child: Image.asset(
-        'assets/illustrations/upload_glimmer.png',
+        'assets/illustrations/upload_moment.png',
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) {
           return Container(

@@ -147,7 +147,7 @@ class SettingsScreen extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.notifications_outlined),
             title: const Text('daily prompt reminder'),
-            subtitle: const Text('remind me each day to capture a glimmer.'),
+            subtitle: const Text('remind me each day to capture a moment.'),
             value: settings.dailyPromptReminder,
             onChanged: (value) {
               ref
@@ -355,7 +355,7 @@ Future<void> _showUnlockInfo(
 String _promptPackUnlockMessage(String packId) {
   switch (packId) {
     case 'indoors':
-      return 'unlock this pack by capturing 5 indoor glimmers.';
+      return 'unlock this pack by capturing 5 indoor moments.';
     default:
       return 'this prompt pack is not unlocked yet.';
   }
