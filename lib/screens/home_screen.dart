@@ -75,8 +75,8 @@ class HomeScreen extends ConsumerWidget {
             ),
             unselectedLabelStyle: text.quicksandSmall.copyWith(fontSize: 15),
             tabs: const [
-              Tab(text: 'home'),
-              Tab(text: 'discover'),
+              Tab(text: 'Home'),
+              Tab(text: 'Discover'),
             ],
           ),
         ),
@@ -141,7 +141,7 @@ class _EmptyFriendsView extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'your home feed is quiet',
+              'Your home feed is quiet',
               textAlign: TextAlign.center,
               style: text.quicksandHeading.copyWith(
                 fontSize: 21,
@@ -150,7 +150,7 @@ class _EmptyFriendsView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'add friends to see their moments here.',
+              'Add friends to see their moments here.',
               textAlign: TextAlign.center,
               style: text.quicksandBody.copyWith(
                 color: colors.onSurface.withValues(alpha: 0.68),
@@ -194,7 +194,7 @@ class _DiscoverTab extends StatelessWidget {
           ),
           const SizedBox(height: 9),
           Text(
-            'add a few more interests and we’ll look for people '
+            'Add a few more interests and we’ll look for people '
             'with things in common.',
             textAlign: TextAlign.center,
             style: text.quicksandBody.copyWith(
@@ -215,7 +215,7 @@ class _DiscoverTab extends StatelessWidget {
                 );
               },
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('edit interests'),
+              label: const Text('Edit interests'),
             ),
           ),
         ],
@@ -226,7 +226,7 @@ class _DiscoverTab extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
       children: [
         Text(
-          'people you may like',
+          'People you may like',
           style: text.quicksandHeading.copyWith(
             fontSize: 22,
             fontWeight: FontWeight.w600,

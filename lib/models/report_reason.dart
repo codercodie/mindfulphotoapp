@@ -13,21 +13,21 @@ extension ReportReasonLabel on ReportReason {
   String get label {
     switch (this) {
       case ReportReason.nudityOrSexualContent:
-        return 'nudity or sexual content';
+        return 'Nudity or sexual content';
       case ReportReason.bullyingOrHarassment:
-        return 'bullying or harassment';
+        return 'Bullying or harassment';
       case ReportReason.hateSpeech:
-        return 'hate speech';
+        return 'Hate speech';
       case ReportReason.violenceOrThreats:
-        return 'violence or threats';
+        return 'Violence or threats';
       case ReportReason.selfHarm:
-        return 'self-harm content';
+        return 'Self-harm content';
       case ReportReason.spamOrScam:
-        return 'spam or scam';
+        return 'Spam or scam';
       case ReportReason.copyright:
-        return 'copyright infringement';
+        return 'Copyright infringement';
       case ReportReason.other:
-        return 'something else';
+        return 'Something else';
     }
   }
 

@@ -1,17 +1,19 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_cropper/image_cropper.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 
+import '../content/text_moment_options.dart';
 import '../models/post.dart';
 import '../state/post_store.dart';
 import '../theme/app_design.dart';
 import '../theme/text_styles.dart';
 import '../widgets/post_image.dart';
+import '../widgets/text_moment_editor.dart';
 
 class EditPostScreen extends ConsumerStatefulWidget {
   final String postId;
@@ -25,15 +27,23 @@ class EditPostScreen extends ConsumerStatefulWidget {
 class _EditPostScreenState extends ConsumerState<EditPostScreen> {
   static const int captionLimit = 220;
 
-  final ImagePicker _picker = ImagePicker();
   final TextEditingController _captionController = TextEditingController();
+  final TextEditingController _textMomentController = TextEditingController();
+  final GlobalKey _textCanvasKey = GlobalKey();
 
   bool _loadedInitialPost = false;
-  XFile? _replacementImage;
+
+  TextMomentBackground _selectedBackground = textMomentBackgrounds.first;
+  TextMomentFont _selectedFont = textMomentFonts.first;
+  double _fontSize = 30;
+  TextAlign _textAlign = TextAlign.center;
+  final List<String> _selectedStickers = [];
+  TextEditorSection _selectedEditorSection = TextEditorSection.background;
 
   @override
   void dispose() {
     _captionController.dispose();
+    _textMomentController.dispose();
     super.dispose();
   }
 
@@ -43,6 +53,20 @@ class _EditPostScreenState extends ConsumerState<EditPostScreen> {
     }
 
     _captionController.text = post.caption;
+
+    if (post.isTextMoment) {
+      _textMomentController.text = post.textMomentText ?? post.caption;
+
+      _selectedBackground = _backgroundById(post.textMomentBackgroundId);
+
+      _selectedFont = _fontById(post.textMomentFontId);
+      _fontSize = post.textMomentFontSize ?? 30;
+      _textAlign = _textAlignFromId(post.textMomentAlign);
+      _selectedStickers
+        ..clear()
+        ..addAll(post.textMomentStickers);
+    }
+
     _loadedInitialPost = true;
   }
 
@@ -56,53 +80,65 @@ class _EditPostScreenState extends ConsumerState<EditPostScreen> {
     return null;
   }
 
-  Future<void> _pickReplacementImage() async {
-    final image = await _picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 95,
-      maxWidth: 2000,
-    );
-
-    if (image == null || !mounted) {
-      return;
+  TextMomentBackground _backgroundById(String? id) {
+    for (final background in textMomentBackgrounds) {
+      if (background.id == id) {
+        return background;
+      }
     }
 
-    final croppedImage = await ImageCropper().cropImage(
-      sourcePath: image.path,
-      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-      maxWidth: 1600,
-      maxHeight: 1600,
-      compressQuality: 90,
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: 'crop your moment',
-          initAspectRatio: CropAspectRatioPreset.square,
-          lockAspectRatio: true,
-          aspectRatioPresets: [CropAspectRatioPreset.square],
-        ),
-        IOSUiSettings(
-          title: 'crop your moment',
-          aspectRatioLockEnabled: true,
-          resetAspectRatioEnabled: false,
-          aspectRatioPickerButtonHidden: true,
-          aspectRatioPresets: [CropAspectRatioPreset.square],
-        ),
-      ],
-    );
-
-    if (croppedImage == null || !mounted) {
-      return;
-    }
-
-    setState(() {
-      _replacementImage = XFile(croppedImage.path);
-    });
+    return textMomentBackgrounds.first;
   }
 
-  Future<String?> _copyReplacementImageToPostsDirectory() async {
-    final replacementImage = _replacementImage;
+  TextMomentFont _fontById(String? id) {
+    for (final font in textMomentFonts) {
+      if (font.id == id) {
+        return font;
+      }
+    }
 
-    if (replacementImage == null) {
+    return textMomentFonts.first;
+  }
+
+  TextAlign _textAlignFromId(String? id) {
+    switch (id) {
+      case 'left':
+        return TextAlign.left;
+      case 'right':
+        return TextAlign.right;
+      case 'center':
+      default:
+        return TextAlign.center;
+    }
+  }
+
+  String _textAlignToId(TextAlign alignment) {
+    switch (alignment) {
+      case TextAlign.left:
+        return 'left';
+      case TextAlign.right:
+        return 'right';
+      case TextAlign.center:
+      default:
+        return 'center';
+    }
+  }
+
+  Future<File?> _renderTextMomentToFile() async {
+    await WidgetsBinding.instance.endOfFrame;
+
+    final boundary =
+        _textCanvasKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+
+    if (boundary == null) {
+      return null;
+    }
+
+    final image = await boundary.toImage(pixelRatio: 3);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+
+    if (byteData == null) {
       return null;
     }
 
@@ -111,20 +147,19 @@ class _EditPostScreenState extends ConsumerState<EditPostScreen> {
 
     await postsDirectory.create(recursive: true);
 
-    final originalExtension = path.extension(replacementImage.path);
-    final extension = originalExtension.isEmpty ? '.jpg' : originalExtension;
+    final file = File(
+      path.join(
+        postsDirectory.path,
+        '${widget.postId}_text_edit_${DateTime.now().microsecondsSinceEpoch}.png',
+      ),
+    );
 
-    final editedFileName =
-        '${widget.postId}_edit_${DateTime.now().microsecondsSinceEpoch}$extension';
+    await file.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
 
-    final savedImage = await File(
-      replacementImage.path,
-    ).copy(path.join(postsDirectory.path, editedFileName));
-
-    return savedImage.path;
+    return file;
   }
 
-  Future<void> _saveChanges() async {
+  Future<void> _saveCaption() async {
     final caption = _captionController.text.trim();
 
     if (caption.length > captionLimit) {
@@ -132,27 +167,71 @@ class _EditPostScreenState extends ConsumerState<EditPostScreen> {
       return;
     }
 
+    ref
+        .read(postStoreProvider.notifier)
+        .updateCaption(postId: widget.postId, caption: caption);
+
+    if (!mounted) {
+      return;
+    }
+
+    _showMessage('caption updated');
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _saveTextMoment() async {
+    final textValue = _textMomentController.text.trim();
+
+    if (textValue.isEmpty) {
+      _showMessage('add a few words to your moment first.');
+      return;
+    }
+
     try {
-      final replacementImagePath =
-          await _copyReplacementImageToPostsDirectory();
+      final renderedFile = await _renderTextMomentToFile();
+
+      if (renderedFile == null) {
+        throw StateError('the text moment could not be rendered');
+      }
 
       ref
           .read(postStoreProvider.notifier)
-          .updatePost(
+          .updateTextMoment(
             postId: widget.postId,
-            caption: caption,
-            imagePath: replacementImagePath,
+            imagePath: renderedFile.path,
+            text: textValue,
+            backgroundId: _selectedBackground.id,
+            fontId: _selectedFont.id,
+            fontSize: _fontSize,
+            textAlign: _textAlignToId(_textAlign),
+            stickers: _selectedStickers,
           );
 
       if (!mounted) {
         return;
       }
 
-      _showMessage('moment updated');
+      _showMessage('text moment updated');
       Navigator.of(context).pop();
     } catch (error) {
-      _showMessage('could not update moment: $error');
+      _showMessage('could not update text moment: $error');
     }
+  }
+
+  void _toggleSticker(String sticker) {
+    setState(() {
+      if (_selectedStickers.contains(sticker)) {
+        _selectedStickers.remove(sticker);
+        return;
+      }
+
+      if (_selectedStickers.length >= 4) {
+        _showMessage('you can add up to four stickers.');
+        return;
+      }
+
+      _selectedStickers.add(sticker);
+    });
   }
 
   void _showMessage(String message) {
@@ -173,7 +252,6 @@ class _EditPostScreenState extends ConsumerState<EditPostScreen> {
     final post = _findPost(posts);
 
     final text = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
 
     if (post == null) {
       return Scaffold(
@@ -184,10 +262,19 @@ class _EditPostScreenState extends ConsumerState<EditPostScreen> {
 
     _loadInitialPost(post);
 
-    final previewImagePath = _replacementImage?.path ?? post.imagePath;
+    if (post.isTextMoment) {
+      return _buildTextMomentEditor(post);
+    }
+
+    return _buildCaptionEditor(post);
+  }
+
+  Widget _buildCaptionEditor(Post post) {
+    final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text('edit moment', style: text.screenTitle)),
+      appBar: AppBar(title: Text('edit caption', style: text.screenTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.screenHorizontal,
@@ -199,7 +286,7 @@ class _EditPostScreenState extends ConsumerState<EditPostScreen> {
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 280),
-              child: PostImage(imagePath: previewImagePath),
+              child: PostImage(imagePath: post.imagePath),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -232,25 +319,119 @@ class _EditPostScreenState extends ConsumerState<EditPostScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          OutlinedButton.icon(
-            onPressed: _pickReplacementImage,
-            icon: const Icon(Icons.crop_outlined),
-            label: const Text('replace and crop image'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
           ElevatedButton.icon(
-            onPressed: _saveChanges,
+            onPressed: _saveCaption,
             icon: const Icon(Icons.check),
-            label: const Text('save changes'),
+            label: const Text('save caption'),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'This creates a new cropped image for the moment. '
-            'The existing image file is left alone.',
-            textAlign: TextAlign.center,
-            style: text.meta.copyWith(
-              color: colors.onSurface.withValues(alpha: 0.64),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTextMomentEditor(Post post) {
+    final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: Text('edit text moment', style: text.screenTitle)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenHorizontal,
+          AppSpacing.sm,
+          AppSpacing.screenHorizontal,
+          AppSpacing.screenBottom,
+        ),
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: RepaintBoundary(
+                key: _textCanvasKey,
+                child: TextMomentCanvas(
+                  text: _textMomentController.text,
+                  background: _selectedBackground,
+                  font: _selectedFont,
+                  fontSize: _fontSize,
+                  textAlign: _textAlign,
+                  stickers: _selectedStickers,
+                ),
+              ),
             ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            post.prompt,
+            style: text.appBody.copyWith(
+              fontWeight: FontWeight.w600,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest.withValues(alpha: 0.35),
+              borderRadius: AppRadius.medium,
+            ),
+            child: TextField(
+              controller: _textMomentController,
+              maxLength: 180,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) {
+                setState(() {});
+              },
+              decoration: const InputDecoration(
+                hintText: 'Write your moment...',
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextMomentControls(
+            textController: _textMomentController,
+            selectedBackground: _selectedBackground,
+            selectedFont: _selectedFont,
+            fontSize: _fontSize,
+            textAlign: _textAlign,
+            selectedStickers: _selectedStickers,
+            selectedSection: _selectedEditorSection,
+            onSectionChanged: (value) {
+              setState(() {
+                _selectedEditorSection = value;
+              });
+            },
+            onBackgroundChanged: (value) {
+              setState(() {
+                _selectedBackground = value;
+              });
+            },
+            onFontChanged: (value) {
+              setState(() {
+                _selectedFont = value;
+              });
+            },
+            onFontSizeChanged: (value) {
+              setState(() {
+                _fontSize = value;
+              });
+            },
+            onTextAlignChanged: (value) {
+              setState(() {
+                _textAlign = value;
+              });
+            },
+            onStickerToggled: _toggleSticker,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          ElevatedButton.icon(
+            onPressed: _saveTextMoment,
+            icon: const Icon(Icons.check),
+            label: const Text('save text moment'),
           ),
         ],
       ),

@@ -100,6 +100,18 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         '${date.year}';
   }
 
+  String _textAlignToId(TextAlign alignment) {
+    switch (alignment) {
+      case TextAlign.left:
+        return 'left';
+      case TextAlign.right:
+        return 'right';
+      case TextAlign.center:
+      default:
+        return 'center';
+    }
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     final image = await _picker.pickImage(
       source: source,
@@ -241,6 +253,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     required File imageFile,
     required String postId,
     required String caption,
+    PostMomentType momentType = PostMomentType.photo,
+    String? textMomentText,
+    String? textMomentBackgroundId,
+    String? textMomentFontId,
+    double? textMomentFontSize,
+    String? textMomentAlign,
+    List<String> textMomentStickers = const [],
   }) async {
     final prompt = defaultPack.prompts.first;
     final currentUser = ref.read(profileStoreProvider);
@@ -253,6 +272,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       imagePath: imageFile.path,
       createdAt: DateTime.now(),
       reactions: const <Reaction, int>{},
+      momentType: momentType,
+      textMomentText: textMomentText,
+      textMomentBackgroundId: textMomentBackgroundId,
+      textMomentFontId: textMomentFontId,
+      textMomentFontSize: textMomentFontSize,
+      textMomentAlign: textMomentAlign,
+      textMomentStickers: List<String>.unmodifiable(textMomentStickers),
     );
 
     ref.read(postStoreProvider.notifier).addPost(post);
@@ -322,7 +348,18 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         throw StateError('the text moment could not be rendered');
       }
 
-      await _savePost(imageFile: renderedFile, postId: postId, caption: '');
+      await _savePost(
+        imageFile: renderedFile,
+        postId: postId,
+        caption: '',
+        momentType: PostMomentType.text,
+        textMomentText: momentText,
+        textMomentBackgroundId: _selectedBackground.id,
+        textMomentFontId: _selectedFont.id,
+        textMomentFontSize: _fontSize,
+        textMomentAlign: _textAlignToId(_textAlign),
+        textMomentStickers: _selectedStickers,
+      );
 
       if (!mounted) {
         return;

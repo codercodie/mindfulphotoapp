@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/user_profile.dart';
 import '../state/friendship_store.dart';
+import '../state/moderation_store.dart';
 import '../state/post_store.dart';
 import '../state/profile_store.dart';
 import '../state/user_directory.dart';
@@ -28,6 +29,7 @@ class ProfileScreen extends ConsumerWidget {
     final targetUserId = userId ?? currentUser.id;
     final profile = ref.watch(userByIdProvider(targetUserId));
     final userDirectory = ref.watch(userDirectoryProvider);
+    final moderation = ref.watch(moderationStoreProvider);
 
     ref.watch(friendshipStoreProvider);
     final friendshipStore = ref.read(friendshipStoreProvider.notifier);
@@ -37,6 +39,12 @@ class ProfileScreen extends ConsumerWidget {
     }
 
     final isCurrentUser = profile.id == currentUser.id;
+    final isBlocked =
+        !isCurrentUser && moderation.blockedUserIds.contains(profile.id);
+
+    if (isBlocked) {
+      return _BlockedProfileView(profile: profile);
+    }
 
     final isFriend = friendshipStore.areFriends(currentUser.id, profile.id);
 
@@ -65,8 +73,16 @@ class ProfileScreen extends ConsumerWidget {
         ? 'Common interests'
         : 'Interests';
 
-    final profilePosts = ref.watch(postsByUserProvider(profile.id));
-    final profileFriendIds = friendshipStore.friendIdsFor(profile.id);
+    final profilePosts = ref
+        .watch(postsByUserProvider(profile.id))
+        .where((post) => !moderation.hiddenPostIds.contains(post.id))
+        .toList();
+
+    final profileFriendIds = friendshipStore
+        .friendIdsFor(profile.id)
+        .where((friendId) => !moderation.blockedUserIds.contains(friendId))
+        .toSet();
+
     final profileFriends = _usersFromIds(profileFriendIds, userDirectory);
 
     final hasPronouns =
@@ -303,6 +319,64 @@ class ProfileScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _BlockedProfileView extends ConsumerWidget {
+  final UserProfile profile;
+
+  const _BlockedProfileView({required this.profile});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('@${profile.username}', style: text.screenTitle),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.screenHorizontal),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.block_outlined,
+                size: 52,
+                color: colors.onSurface.withValues(alpha: 0.68),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'profile blocked',
+                textAlign: TextAlign.center,
+                style: text.sectionTitle,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'You have blocked @${profile.username}. '
+                'Their moments and profile are hidden.',
+                textAlign: TextAlign.center,
+                style: text.appBody.copyWith(
+                  color: colors.onSurface.withValues(alpha: 0.68),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              OutlinedButton.icon(
+                onPressed: () {
+                  ref
+                      .read(moderationStoreProvider.notifier)
+                      .unblockUser(profile.id);
+                },
+                icon: const Icon(Icons.visibility_outlined),
+                label: const Text('unblock'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/report_reason.dart';
 import '../screens/edit_post_screen.dart';
+import '../state/friendship_store.dart';
 import '../state/moderation_store.dart';
 import '../state/post_store.dart';
+import '../state/profile_store.dart';
 import '../theme/text_styles.dart';
 
 class PostOptionsButton extends ConsumerWidget {
@@ -33,11 +35,18 @@ class PostOptionsButton extends ConsumerWidget {
   }
 
   Future<void> _showPostOptions(BuildContext context, WidgetRef ref) async {
+    final post = ref
+        .read(postStoreProvider)
+        .where((item) => item.id == postId)
+        .firstOrNull;
+
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
       builder: (sheetContext) {
+        final isTextMoment = post?.isTextMoment ?? false;
+
         return SafeArea(
           top: false,
           child: Padding(
@@ -47,10 +56,16 @@ class PostOptionsButton extends ConsumerWidget {
               children: [
                 if (isOwnPost) ...[
                   ListTile(
-                    leading: const Icon(Icons.edit_outlined),
-                    title: const Text('Edit'),
-                    subtitle: const Text(
-                      'Update the caption or re-crop your moment.',
+                    leading: Icon(
+                      isTextMoment ? Icons.text_fields : Icons.edit_outlined,
+                    ),
+                    title: Text(
+                      isTextMoment ? 'Edit text moment' : 'Edit caption',
+                    ),
+                    subtitle: Text(
+                      isTextMoment
+                          ? 'Update the words, style, or stickers.'
+                          : 'Update the caption.',
                     ),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
@@ -64,7 +79,7 @@ class PostOptionsButton extends ConsumerWidget {
                   ),
                   ListTile(
                     leading: const Icon(Icons.delete_outline),
-                    title: const Text('Delete'),
+                    title: const Text('Delete moment'),
                     subtitle: const Text(
                       'Remove this moment from your profile and feed.',
                     ),
@@ -96,6 +111,7 @@ class PostOptionsButton extends ConsumerWidget {
                     ),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
+
                       _showReportReasons(context, ref);
                     },
                   ),
@@ -105,6 +121,7 @@ class PostOptionsButton extends ConsumerWidget {
                     subtitle: const Text('You will no longer see each other.'),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
+
                       _confirmBlock(context, ref);
                     },
                   ),
@@ -115,6 +132,44 @@ class PostOptionsButton extends ConsumerWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete this moment?'),
+          content: const Text(
+            'This will remove the moment from your profile and feed.\nThis is permanent and cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDelete != true) {
+      return;
+    }
+
+    ref.read(postStoreProvider.notifier).deletePost(postId);
+
+    if (context.mounted) {
+      _showMessage(context, 'Moment deleted');
+    }
   }
 
   Future<void> _showReportReasons(BuildContext context, WidgetRef ref) async {
@@ -185,9 +240,10 @@ class PostOptionsButton extends ConsumerWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Report Submitted'),
+          title: const Text('Report received'),
           content: const Text(
-            'Thank you for reporting this post.\nOur team will review it and take appropriate action.',
+            'Thank you.\n\n'
+            'We will review the post and take action if it violates our policies.',
           ),
           actions: [
             TextButton(
@@ -208,10 +264,9 @@ class PostOptionsButton extends ConsumerWidget {
       builder: (dialogContext) {
         return AlertDialog(
           title: Text('Block @$authorUsername?'),
-          content: Text(
-            '@$authorUsername will be hidden from you.\n'
-            'The user will not be notified.\n'
-            'You can view currently blocked users in your settings.',
+          content: const Text(
+            'Their posts and profile will be hidden from you.\n\n'
+            'They will not be notified.',
           ),
           actions: [
             TextButton(
@@ -224,7 +279,7 @@ class PostOptionsButton extends ConsumerWidget {
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
-              child: Text('Block'),
+              child: const Text('Block'),
             ),
           ],
         );
@@ -235,57 +290,25 @@ class PostOptionsButton extends ConsumerWidget {
       return;
     }
 
+    final currentUser = ref.read(profileStoreProvider);
+
+    ref
+        .read(friendshipStoreProvider.notifier)
+        .removeFriend(currentUser.id, authorId);
+
     ref.read(moderationStoreProvider.notifier).blockUser(authorId);
 
     if (context.mounted) {
-      _showMessage(context, '@$authorUsername blocked.');
+      _showMessage(context, '@$authorUsername blocked');
     }
   }
 
   void _showMessage(BuildContext context, String message) {
     final messenger = ScaffoldMessenger.of(context);
+
     messenger.clearSnackBars();
     messenger.showSnackBar(
       SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
     );
-  }
-
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Delete this moment?'),
-          content: const Text(
-            'This removes the moment from your profile and feed.\n\n'
-            'This action cannot be undone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(false);
-              },
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(true);
-              },
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (shouldDelete != true) {
-      return;
-    }
-
-    ref.read(postStoreProvider.notifier).deletePost(postId);
-
-    if (context.mounted) {
-      _showMessage(context, 'Moment deleted.');
-    }
   }
 }

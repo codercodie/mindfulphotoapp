@@ -24,17 +24,36 @@ class PostStore extends Notifier<List<Post>> {
     state = [post, ...state];
   }
 
-  void updatePost({
+  void updateCaption({required String postId, required String caption}) {
+    state = [
+      for (final post in state)
+        if (post.id == postId) post.copyWith(caption: caption) else post,
+    ];
+  }
+
+  void updateTextMoment({
     required String postId,
-    required String caption,
-    String? imagePath,
+    required String imagePath,
+    required String text,
+    required String backgroundId,
+    required String fontId,
+    required double fontSize,
+    required String textAlign,
+    required List<String> stickers,
   }) {
     state = [
       for (final post in state)
         if (post.id == postId)
           post.copyWith(
-            caption: caption,
-            imagePath: imagePath ?? post.imagePath,
+            caption: '',
+            imagePath: imagePath,
+            momentType: PostMomentType.text,
+            textMomentText: text,
+            textMomentBackgroundId: backgroundId,
+            textMomentFontId: fontId,
+            textMomentFontSize: fontSize,
+            textMomentAlign: textAlign,
+            textMomentStickers: List<String>.unmodifiable(stickers),
           )
         else
           post,
