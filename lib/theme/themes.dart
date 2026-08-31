@@ -16,9 +16,9 @@ const softMossPack = ThemePack(
   unlockCondition: 'available from the start',
 );
 
-const peachyPack = ThemePack(
-  id: 'peachy',
-  name: 'Peachy',
+const peachCalmPack = ThemePack(
+  id: 'peach_calm',
+  name: 'Peach Calm',
   background: Color(0xFFF6D6CB),
   surface: Color(0xFFFFF8F3),
   surfaceAlt: Color(0xFFF7E8DD),
@@ -58,7 +58,7 @@ const spacePack = ThemePack(
   text: Color(0xFFF2EEFF),
   mutedText: Color(0xFFAAA5C2),
   unlocked: false,
-  unlockCondition: 'Receive 50 🚀 reactions',
+  unlockCondition: 'receive 50 reactions',
 );
 
 const candyPack = ThemePack(
@@ -88,7 +88,7 @@ const techPack = ThemePack(
   text: Color(0xFF20383D),
   mutedText: Color(0xFF687C80),
   unlocked: false,
-  unlockCondition: 'Buy Now - £0.89 ⚙️',
+  unlockCondition: 'Buy Now - £0.89',
 );
 
 const darkPack = ThemePack(
@@ -103,7 +103,7 @@ const darkPack = ThemePack(
   text: Color(0xFFF0ECEF),
   mutedText: Color(0xFFA9A3A7),
   unlocked: false,
-  unlockCondition: 'Upload 10 photos after 9pm 🌙',
+  unlockCondition: 'upload 10 photos after 9pm',
 );
 
 const starfallPack = ThemePack(
@@ -118,7 +118,7 @@ const starfallPack = ThemePack(
   text: Color(0xFFF8F1DA),
   mutedText: Color(0xFFB9B2CC),
   unlocked: false,
-  unlockCondition: 'Receive 50 ⭐ reactions',
+  unlockCondition: 'receive 100 ⭐ reactions',
 );
 
 const beachPack = ThemePack(
@@ -134,7 +134,7 @@ const beachPack = ThemePack(
   mutedText: Color(0xFF748180),
   unlocked: false,
   unlockCondition:
-      'Summer purchase ⛱️ available from May 21st to September 21st',
+      'summer purchase ⛱️ available from May 21st to September 21st',
 );
 
 const snowPack = ThemePack(
@@ -150,7 +150,7 @@ const snowPack = ThemePack(
   mutedText: Color(0xFF738592),
   unlocked: false,
   unlockCondition:
-      'Winter purchase ❄️ available from November 21st to Jan 21st',
+      'winter purchase ❄️ available from November 21st to Jan 21st',
 );
 
 const autumnPack = ThemePack(
@@ -166,7 +166,7 @@ const autumnPack = ThemePack(
   mutedText: Color(0xFF80695B),
   unlocked: false,
   unlockCondition:
-      'Autumn purchase 🍂 available from September 21st to November 21st',
+      'autumn purchase available from September 21st to November 21st',
 );
 
 const springPack = ThemePack(
@@ -181,7 +181,7 @@ const springPack = ThemePack(
   text: Color(0xFF2B4A36),
   mutedText: Color(0xFF6B8C6D),
   unlocked: false,
-  unlockCondition: 'Spring purchase 🌸 available from March 21st to May 21st',
+  unlockCondition: 'spring purchase available from March 21st to May 21st',
 );
 
 const valentinesPack = ThemePack(
@@ -197,7 +197,7 @@ const valentinesPack = ThemePack(
   mutedText: Color(0xFF8A6978),
   unlocked: false,
   unlockCondition:
-      'Valentine\'s day purchase 💖 available from February 1st to February 14th',
+      'valentine\'s day purchase available from February 1st to February 14th',
 );
 
 const halloweenPack = ThemePack(
@@ -213,7 +213,7 @@ const halloweenPack = ThemePack(
   mutedText: Color(0xFF8A6978),
   unlocked: false,
   unlockCondition:
-      'Halloween purchase 🎃 available from October 1st to October 31st',
+      'halloween purchase available from October 1st to October 31st',
 );
 
 const christmasPack = ThemePack(
@@ -229,7 +229,7 @@ const christmasPack = ThemePack(
   mutedText: Color(0xFF6B8C6D),
   unlocked: false,
   unlockCondition:
-      'Christmas purchase 🎄 available from December 1st to December 25th',
+      'christmas purchase available from December 1st to December 25th',
 );
 
 const pridePack = ThemePack(
@@ -244,13 +244,12 @@ const pridePack = ThemePack(
   text: Color(0xFF4A3540),
   mutedText: Color(0xFF8A6978),
   unlocked: false,
-  unlockCondition:
-      'Pride month purchase 🏳️‍🌈 available from June 1st to June 30th',
+  unlockCondition: 'pride month purchase available from June 1st to June 30th',
 );
 
 const themePacks = [
   softMossPack,
-  peachyPack,
+  peachCalmPack,
   mistPack,
   spacePack,
   candyPack,

@@ -33,10 +33,7 @@ class _BlocksSmokeTestScreenState extends State<BlocksSmokeTestScreen> {
         // User may already exist locally. That is fine for this smoke test.
       }
 
-      await _service.signInForLocalTest(
-        username: username,
-        password: password,
-      );
+      await _service.signInForLocalTest(username: username, password: password);
 
       final created = await _service.createTestTextMoment(
         prompt: 'What made you pause today?',
@@ -46,7 +43,8 @@ class _BlocksSmokeTestScreenState extends State<BlocksSmokeTestScreen> {
       final moments = await _service.listMoments();
 
       setState(() {
-        _status = '''
+        _status =
+            '''
 Signed in locally.
 Created moment: ${created.momentId}
 Loaded ${moments.length} moment(s).
@@ -56,10 +54,7 @@ ${moments.isEmpty ? 'No moments returned.' : moments.first.toString()}
 ''';
       });
     } catch (error, stackTrace) {
-      debugPrintStack(
-        label: error.toString(),
-        stackTrace: stackTrace,
-      );
+      debugPrintStack(label: error.toString(), stackTrace: stackTrace);
 
       setState(() {
         _status = 'Blocks test failed:\n$error';
@@ -74,9 +69,7 @@ ${moments.isEmpty ? 'No moments returned.' : moments.first.toString()}
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Blocks smoke test'),
-      ),
+      appBar: AppBar(title: const Text('Blocks smoke test')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -88,9 +81,7 @@ ${moments.isEmpty ? 'No moments returned.' : moments.first.toString()}
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: SingleChildScrollView(
-                child: SelectableText(_status),
-              ),
+              child: SingleChildScrollView(child: SelectableText(_status)),
             ),
           ],
         ),

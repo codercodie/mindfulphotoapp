@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../models/user_profile.dart';
+import 'auth_store.dart';
 
 final profileStoreProvider = NotifierProvider<ProfileStore, UserProfile>(
   ProfileStore.new,
@@ -8,22 +10,27 @@ final profileStoreProvider = NotifierProvider<ProfileStore, UserProfile>(
 class ProfileStore extends Notifier<UserProfile> {
   @override
   UserProfile build() {
-    return const UserProfile(
-      id: 'user_001',
-      username: 'codie',
-      displayName: 'Codie',
+    final authState = ref.watch(authStoreProvider);
+    final authUser = authState.user;
+
+    return UserProfile(
+      // Keep user_001 for now so the local demo data continues to work.
+      id: authUser?.id ?? 'user_001',
+      username: authUser?.username ?? 'codie',
+      displayName: authUser?.displayName ?? 'Codie',
       pronouns: 'they/them',
       bio:
-          'i love cats, coding, and cozy spaces. i also enjoy taking photos of my cat while coding in cozy spaces! 🐱 💻☕',
+          'i love cats, coding, and cozy spaces.\n'
+          'i also enjoy taking photos of my cat while coding in cozy spaces! ☕',
       profileImagePath: 'assets/profiles/codie.jpeg',
-      interestIds: [
+      interestIds: const [
         'cats',
         'coding',
         'books',
         'board games',
         'vegan/plant-based',
       ],
-      friendIds: [
+      friendIds: const [
         'user_002',
         'user_003',
         'user_004',
@@ -34,7 +41,7 @@ class ProfileStore extends Notifier<UserProfile> {
         'user_009',
       ],
       enabledThemePackId: 'space',
-      unlockedThemePackIds: [
+      unlockedThemePackIds: const [
         'softMoss',
         'peachy',
         'mist',
@@ -52,9 +59,8 @@ class ProfileStore extends Notifier<UserProfile> {
         'christmas',
         'pride',
       ],
-
-      enabledPromptPackIds: ['everyday'],
-      unlockedPromptPackIds: ['everyday', 'nature'],
+      enabledPromptPackIds: const ['everyday'],
+      unlockedPromptPackIds: const ['everyday', 'nature'],
     );
   }
 

@@ -53,7 +53,6 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     super.initState();
 
     _tabController = TabController(length: 2, vsync: this);
-
     _tabController.addListener(_handleTabChange);
     _textMomentController.addListener(_refreshTextPreview);
   }
@@ -148,9 +147,27 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       return;
     }
 
-    setState(() {
-      _selectedImage = XFile(croppedImage.path);
-    });
+    try {
+      final temporaryDraftImage = await _copyPickedPhotoToTempDraft(
+        File(croppedImage.path),
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      await _deleteSelectedTemporaryPhoto();
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _selectedImage = XFile(temporaryDraftImage.path);
+      });
+    } catch (error) {
+      _showMessage('Could not prepare photo: $error');
+    }
   }
 
   Future<void> _showImageSourcePicker() async {
@@ -200,10 +217,71 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     );
   }
 
+  Future<File> _copyPickedPhotoToTempDraft(File imageFile) async {
+    if (!await imageFile.exists()) {
+      throw StateError(
+        'There was an error copying the selected photo. Please try again.',
+      );
+    }
+
+    final tempDirectory = await getTemporaryDirectory();
+
+    final draftsDirectory = Directory(
+      path.join(tempDirectory.path, 'draft_uploads'),
+    );
+
+    await draftsDirectory.create(recursive: true);
+
+    final originalExtension = path.extension(imageFile.path);
+    final extension = originalExtension.isEmpty ? '.jpg' : originalExtension;
+
+    final draftFile = File(
+      path.join(
+        draftsDirectory.path,
+        'draft_${DateTime.now().microsecondsSinceEpoch}$extension',
+      ),
+    );
+
+    return imageFile.copy(draftFile.path);
+  }
+
+  Future<void> _deleteSelectedTemporaryPhoto() async {
+    final selectedImage = _selectedImage;
+
+    if (selectedImage == null) {
+      return;
+    }
+
+    final tempDirectory = await getTemporaryDirectory();
+    final tempPath = path.normalize(tempDirectory.path);
+    final imagePath = path.normalize(selectedImage.path);
+
+    final isTemporaryImage =
+        imagePath == tempPath || path.isWithin(tempPath, imagePath);
+
+    if (!isTemporaryImage) {
+      return;
+    }
+
+    final file = File(selectedImage.path);
+
+    if (await file.exists()) {
+      await file.delete();
+    }
+  }
+
   Future<File?> _copyPhotoToPostDirectory(
     XFile selectedImage,
     String postId,
   ) async {
+    final sourceFile = File(selectedImage.path);
+
+    if (!await sourceFile.exists()) {
+      throw StateError(
+        'There was an error copying the selected photo. Please try again.',
+      );
+    }
+
     final appDirectory = await getApplicationDocumentsDirectory();
     final postsDirectory = Directory(path.join(appDirectory.path, 'posts'));
 
@@ -212,9 +290,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     final originalExtension = path.extension(selectedImage.path);
     final extension = originalExtension.isEmpty ? '.jpg' : originalExtension;
 
-    return File(
-      selectedImage.path,
-    ).copy(path.join(postsDirectory.path, '$postId$extension'));
+    return sourceFile.copy(path.join(postsDirectory.path, '$postId$extension'));
   }
 
   Future<File?> _renderTextMomentToFile(String postId) async {
@@ -241,7 +317,6 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
     await postsDirectory.create(recursive: true);
 
     final file = File(path.join(postsDirectory.path, '$postId.png'));
-
     await file.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
 
     return file;
@@ -312,8 +387,12 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
       final savedImage = await _copyPhotoToPostDirectory(selectedImage, postId);
 
       if (savedImage == null) {
-        throw StateError('The photo could not be copied');
+        throw StateError(
+          'There was an error copying the selected photo. Please try again.',
+        );
       }
+
+      await _deleteSelectedTemporaryPhoto();
 
       await _savePost(imageFile: savedImage, postId: postId, caption: caption);
 
@@ -393,8 +472,9 @@ class _UploadScreenState extends ConsumerState<UploadScreen>
         return;
       }
 
-      if (_selectedStickers.length >= 4) {
-        _showMessage('Add up to 4 stickers.');
+      final maxStickers = 4;
+      if (_selectedStickers.length >= maxStickers) {
+        _showMessage('Add up to $maxStickers stickers.');
         return;
       }
 

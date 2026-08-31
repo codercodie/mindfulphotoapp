@@ -14,6 +14,7 @@ import '../widgets/feed_card.dart';
 import '../widgets/profile_avatar.dart';
 import 'interest_selection_screen.dart';
 import 'profile_screen.dart';
+// import '../widgets/mymo_logo.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});

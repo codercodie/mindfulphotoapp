@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mymo/screens/notifications_screen.dart';
 
+import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/upload_screen.dart';
 import 'state/active_theme_provider.dart';
+import 'state/auth_store.dart';
 import 'theme/build_theme.dart';
 
 void main() {
@@ -18,12 +20,13 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activeTheme = ref.watch(activeThemePackProvider);
+    final authState = ref.watch(authStoreProvider);
 
     return MaterialApp(
       title: 'mymo',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(activeTheme),
-      home: const MainNavigation(),
+      home: authState.isSignedIn ? const MainNavigation() : const AuthScreen(),
     );
   }
 }

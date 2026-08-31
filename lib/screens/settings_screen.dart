@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../content/packs.dart';
 import '../state/app_settings_store.dart';
+import '../state/auth_store.dart';
 import '../state/profile_store.dart';
 import '../theme/text_styles.dart';
 import '../theme/theme_pack.dart';
 import '../theme/themes.dart';
-import 'package:mymo/screens/blocks_smoke_test_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -17,23 +17,64 @@ class SettingsScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
+    final authState = ref.watch(authStoreProvider);
     final profile = ref.watch(profileStoreProvider);
     final settings = ref.watch(appSettingsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text('settings', style: text.quicksandHeading)),
+      appBar: AppBar(title: Text('Settings', style: text.quicksandHeading)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
         children: [
           const _SectionHeading(
-            title: 'theme',
-            description: 'choose your palette',
+            title: 'Account',
+            description: 'Manage your sign-in for this prototype.',
           ),
           const SizedBox(height: 10),
-
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 5,
+            ),
+            tileColor: colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: colors.onSurface.withValues(alpha: 0.1)),
+            ),
+            leading: const Icon(Icons.account_circle_outlined),
+            title: Text(profile.displayName),
+            subtitle: Text(authState.user?.email ?? '@${profile.username}'),
+          ),
+          const SizedBox(height: 10),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 5,
+            ),
+            tileColor: colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: colors.error.withValues(alpha: 0.4)),
+            ),
+            leading: Icon(Icons.logout, color: colors.error),
+            title: Text(
+              'Log out',
+              style: TextStyle(
+                color: colors.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: const Text('Return to the login screen'),
+            onTap: () => _confirmLogout(context, ref),
+          ),
+          const SizedBox(height: 26),
+          const _SectionHeading(
+            title: 'Theme',
+            description: 'Choose your palette',
+          ),
+          const SizedBox(height: 10),
           ...themePacks.map((themePack) {
             final isActive = profile.enabledThemePackId == themePack.id;
-
             final isUnlocked = profile.unlockedThemePackIds.contains(
               themePack.id,
             );
@@ -54,18 +95,14 @@ class SettingsScreen extends ConsumerWidget {
               ),
             );
           }),
-
           const SizedBox(height: 26),
-
           const _SectionHeading(
-            title: 'prompt packs',
-            description: 'choose which kinds of prompts can appear.',
+            title: 'Prompt packs',
+            description: 'Choose which kinds of prompts can appear.',
           ),
           const SizedBox(height: 10),
-
           ...packs.map((pack) {
             final isUnlocked = profile.unlockedPromptPackIds.contains(pack.id);
-
             final isActive = profile.enabledPromptPackIds.contains(pack.id);
 
             void showUnlockInfo() {
@@ -103,7 +140,7 @@ class SettingsScreen extends ConsumerWidget {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(
-                                'at least one prompt pack must remain active.',
+                                'At least one prompt pack must remain active.',
                               ),
                             ),
                           );
@@ -116,26 +153,23 @@ class SettingsScreen extends ConsumerWidget {
                       },
                     )
                   : IconButton(
-                      tooltip: 'how to unlock',
+                      tooltip: 'How to unlock',
                       onPressed: showUnlockInfo,
                       icon: const Icon(Icons.help_outline),
                     ),
             );
           }),
-
           const SizedBox(height: 26),
-
           const _SectionHeading(
-            title: 'general',
-            description: 'take control of your experience in mymo.',
+            title: 'General',
+            description: 'Customize your experience in mymo.',
           ),
           const SizedBox(height: 8),
-
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.tag_faces_outlined),
-            title: const Text('show reaction counts'),
-            subtitle: const Text('display the number beside each reaction.'),
+            title: const Text('Show reaction counts'),
+            subtitle: const Text('Display the number beside each reaction.'),
             value: settings.showReactionCounts,
             onChanged: (value) {
               ref
@@ -143,12 +177,11 @@ class SettingsScreen extends ConsumerWidget {
                   .setShowReactionCounts(value);
             },
           ),
-
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.notifications_outlined),
-            title: const Text('daily prompt reminder'),
-            subtitle: const Text('remind me each day to capture a moment.'),
+            title: const Text('Daily prompt reminder'),
+            subtitle: const Text('Remind me each day to capture a moment.'),
             value: settings.dailyPromptReminder,
             onChanged: (value) {
               ref
@@ -156,25 +189,22 @@ class SettingsScreen extends ConsumerWidget {
                   .setDailyPromptReminder(value);
             },
           ),
-
           const Divider(height: 34),
-
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.lock_outline),
-            title: const Text('privacy'),
-            subtitle: const Text('profile visibility and blocked accounts'),
+            title: const Text('Privacy'),
+            subtitle: const Text('Profile visibility and blocked accounts'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               // Add privacy settings page later.
             },
           ),
-
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.info_outline),
-            title: const Text('about'),
-            subtitle: const Text('app information and acknowledgements'),
+            title: const Text('About'),
+            subtitle: const Text('App information and acknowledgements'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               showAboutDialog(
@@ -184,25 +214,42 @@ class SettingsScreen extends ConsumerWidget {
               );
             },
           ),
-
           const SizedBox(height: 10),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.science_outlined, color: colors.primary),
-            title: const Text('Blocks smoke test'),
-            subtitle: const Text('Run a quick test of the AWS Blocks integration'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const BlocksSmokeTestScreen(),
-                ),
-              );
-            },
-          ),
         ],
       ),
     );
+  }
+
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Log out?'),
+          content: const Text('You will return to the login screen.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Log out'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLogout != true) {
+      return;
+    }
+
+    ref.read(authStoreProvider.notifier).logout();
   }
 }
 
@@ -316,7 +363,7 @@ class _ThemePackTile extends StatelessWidget {
               color: colors.onSurface.withValues(alpha: 0.45),
             )
           : IconButton(
-              tooltip: 'how to unlock',
+              tooltip: 'How to unlock',
               onPressed: showUnlockInfo,
               icon: const Icon(Icons.help_outline),
             ),
@@ -359,7 +406,7 @@ Future<void> _showUnlockInfo(
             onPressed: () {
               Navigator.of(dialogContext).pop();
             },
-            child: const Text('got it!'),
+            child: const Text('Got it!'),
           ),
         ],
       );
@@ -370,8 +417,8 @@ Future<void> _showUnlockInfo(
 String _promptPackUnlockMessage(String packId) {
   switch (packId) {
     case 'indoors':
-      return 'unlock this pack by capturing 5 indoor moments.';
+      return 'Unlock this pack by capturing 5 indoor-prompting moments.';
     default:
-      return 'this prompt pack is not unlocked yet.';
+      return 'This prompt pack is not unlocked yet.';
   }
 }

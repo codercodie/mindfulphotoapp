@@ -5,7 +5,7 @@ import 'package:mymo/services/blocks/blocks.blocks.dart';
 
 class MymoBlocksService {
   MymoBlocksService({String? baseUrl})
-      : _blocks = Blocks(baseUrl: baseUrl ?? _defaultBaseUrl);
+    : _blocks = Blocks(baseUrl: baseUrl ?? _defaultBaseUrl);
 
   final Blocks _blocks;
 
@@ -26,10 +26,7 @@ class MymoBlocksService {
     required String password,
   }) async {
     await _blocks.authApi.setAuthState(
-      input: SignUpInput(
-        username: username,
-        password: password,
-      ),
+      input: SignUpInput(username: username, password: password),
     );
   }
 
@@ -38,10 +35,7 @@ class MymoBlocksService {
     required String password,
   }) async {
     await _blocks.authApi.setAuthState(
-      input: SignInInput(
-        username: username,
-        password: password,
-      ),
+      input: SignInInput(username: username, password: password),
     );
   }
 

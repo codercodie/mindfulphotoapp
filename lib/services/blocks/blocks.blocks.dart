@@ -4,8 +4,10 @@
 // ignore_for_file: constant_identifier_names
 
 import 'package:blocks_runtime/blocks_runtime.dart';
-export 'package:blocks_runtime/blocks_runtime.dart' show BlocksClient, BlocksRpcException, SessionStore, InMemorySessionStore;
-export 'package:blocks_runtime/blocks_runtime.dart' show RealtimeChannel, FileDownloadHandle, FileUploadHandle;
+export 'package:blocks_runtime/blocks_runtime.dart'
+    show BlocksClient, BlocksRpcException, SessionStore, InMemorySessionStore;
+export 'package:blocks_runtime/blocks_runtime.dart'
+    show RealtimeChannel, FileDownloadHandle, FileUploadHandle;
 
 // --- Models ---
 
@@ -15,22 +17,17 @@ enum AuthStateState {
   confirmingSignUp,
   confirmingSignIn,
   confirmingMfa,
-  confirmingPasswordReset
-;
+  confirmingPasswordReset;
 
   String toJson() => name;
   static AuthStateState fromJson(String json) => values.byName(json);
 }
 
-
 class AuthUser {
   final String userId;
   final String username;
 
-  const AuthUser({
-    required this.userId,
-    required this.username,
-  });
+  const AuthUser({required this.userId, required this.username});
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     return AuthUser(
@@ -40,18 +37,13 @@ class AuthUser {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'userId': userId,
-      'username': username,
-    };
+    return {'userId': userId, 'username': username};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is AuthUser &&
-          userId == other.userId &&
-          username == other.username;
+      other is AuthUser && userId == other.userId && username == other.username;
 
   @override
   int get hashCode => Object.hash(userId, username);
@@ -60,21 +52,17 @@ class AuthUser {
   String toString() => 'AuthUser(userId: $userId, username: $username)';
 }
 
-
 enum AuthActionMethod {
   GET,
-  POST
-;
+  POST;
 
   String toJson() => name;
   static AuthActionMethod fromJson(String json) => values.byName(json);
 }
 
-
 enum AuthActionCapability {
   webauthnGet,
-  webauthnCreate
-;
+  webauthnCreate;
 
   static const _jsonMap = <String, AuthActionCapability>{
     'webauthn-get': webauthnGet,
@@ -87,7 +75,6 @@ enum AuthActionCapability {
   String toJson() => _toJsonMap[this]!;
   static AuthActionCapability fromJson(String json) => _jsonMap[json]!;
 }
-
 
 class AuthAction {
   final String name;
@@ -110,10 +97,16 @@ class AuthAction {
     return AuthAction(
       name: json['name'] as String,
       label: json['label'] as String,
-      fields: (json['fields'] as List<dynamic>).map((e) => AuthField.fromJson(e as Map<String, dynamic>)).toList(),
+      fields: (json['fields'] as List<dynamic>)
+          .map((e) => AuthField.fromJson(e as Map<String, dynamic>))
+          .toList(),
       url: json['url'] as String?,
-      method: json['method'] != null ? AuthActionMethod.fromJson(json['method'] as String) : null,
-      capability: json['capability'] != null ? AuthActionCapability.fromJson(json['capability'] as String) : null,
+      method: json['method'] != null
+          ? AuthActionMethod.fromJson(json['method'] as String)
+          : null,
+      capability: json['capability'] != null
+          ? AuthActionCapability.fromJson(json['capability'] as String)
+          : null,
     );
   }
 
@@ -143,9 +136,9 @@ class AuthAction {
   int get hashCode => Object.hash(name, label, fields, url, method, capability);
 
   @override
-  String toString() => 'AuthAction(name: $name, label: $label, fields: $fields, url: $url, method: $method, capability: $capability)';
+  String toString() =>
+      'AuthAction(name: $name, label: $label, fields: $fields, url: $url, method: $method, capability: $capability)';
 }
-
 
 enum AuthFieldType {
   number,
@@ -153,13 +146,11 @@ enum AuthFieldType {
   password,
   email,
   tel,
-  hidden
-;
+  hidden;
 
   String toJson() => name;
   static AuthFieldType fromJson(String json) => values.byName(json);
 }
-
 
 class AuthField {
   final String name;
@@ -210,140 +201,138 @@ class AuthField {
   int get hashCode => Object.hash(name, label, type, required$, defaultValue);
 
   @override
-  String toString() => 'AuthField(name: $name, label: $label, type: $type, required\$: ${required$}, defaultValue: $defaultValue)';
+  String toString() =>
+      'AuthField(name: $name, label: $label, type: $type, required\$: ${required$}, defaultValue: $defaultValue)';
 }
-
 
 enum ApiCreateMomentInputMomentType {
   photo,
-  text
-;
+  text;
 
   String toJson() => name;
-  static ApiCreateMomentInputMomentType fromJson(String json) => values.byName(json);
+  static ApiCreateMomentInputMomentType fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum ApiCreateMomentInputTextMomentAlign {
   left,
   center,
-  right
-;
+  right;
 
   String toJson() => name;
-  static ApiCreateMomentInputTextMomentAlign fromJson(String json) => values.byName(json);
+  static ApiCreateMomentInputTextMomentAlign fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum CreateMomentResultMomentType {
   photo,
-  text
-;
+  text;
 
   String toJson() => name;
-  static CreateMomentResultMomentType fromJson(String json) => values.byName(json);
+  static CreateMomentResultMomentType fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum CreateMomentResultTextMomentAlign {
   left,
   center,
-  right
-;
+  right;
 
   String toJson() => name;
-  static CreateMomentResultTextMomentAlign fromJson(String json) => values.byName(json);
+  static CreateMomentResultTextMomentAlign fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum ListMomentsResultMomentType {
   photo,
-  text
-;
+  text;
 
   String toJson() => name;
-  static ListMomentsResultMomentType fromJson(String json) => values.byName(json);
+  static ListMomentsResultMomentType fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum ListMomentsResultTextMomentAlign {
   left,
   center,
-  right
-;
+  right;
 
   String toJson() => name;
-  static ListMomentsResultTextMomentAlign fromJson(String json) => values.byName(json);
+  static ListMomentsResultTextMomentAlign fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum UpdateCaptionResultMomentType {
   photo,
-  text
-;
+  text;
 
   String toJson() => name;
-  static UpdateCaptionResultMomentType fromJson(String json) => values.byName(json);
+  static UpdateCaptionResultMomentType fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum UpdateCaptionResultTextMomentAlign {
   left,
   center,
-  right
-;
+  right;
 
   String toJson() => name;
-  static UpdateCaptionResultTextMomentAlign fromJson(String json) => values.byName(json);
+  static UpdateCaptionResultTextMomentAlign fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum ApiUpdateTextMomentInputTextMomentAlign {
   left,
   center,
-  right
-;
+  right;
 
   String toJson() => name;
-  static ApiUpdateTextMomentInputTextMomentAlign fromJson(String json) => values.byName(json);
+  static ApiUpdateTextMomentInputTextMomentAlign fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum UpdateTextMomentResultMomentType {
   photo,
-  text
-;
+  text;
 
   String toJson() => name;
-  static UpdateTextMomentResultMomentType fromJson(String json) => values.byName(json);
+  static UpdateTextMomentResultMomentType fromJson(String json) =>
+      values.byName(json);
 }
-
 
 enum UpdateTextMomentResultTextMomentAlign {
   left,
   center,
-  right
-;
+  right;
 
   String toJson() => name;
-  static UpdateTextMomentResultTextMomentAlign fromJson(String json) => values.byName(json);
+  static UpdateTextMomentResultTextMomentAlign fromJson(String json) =>
+      values.byName(json);
 }
-
 
 sealed class ConfirmSignInInputChallenge {
   const ConfirmSignInInputChallenge();
   Map<String, dynamic> toJson();
   static ConfirmSignInInputChallenge fromJson(Map<String, dynamic> json) {
     switch (json['challenge'] as String) {
-      case 'code': return CodeConfirmSignInInputChallenge.fromJson(json);
-      case 'mfaType': return MfaTypeConfirmSignInInputChallenge.fromJson(json);
-      case 'newPassword': return NewPasswordConfirmSignInInputChallenge.fromJson(json);
-      case 'totpSetup': return TotpSetupConfirmSignInInputChallenge.fromJson(json);
-      case 'email': return EmailConfirmSignInInputChallenge.fromJson(json);
-      case 'password': return PasswordConfirmSignInInputChallenge.fromJson(json);
-      case 'firstFactor': return FirstFactorConfirmSignInInputChallenge.fromJson(json);
-      case 'webauthn': return WebauthnConfirmSignInInputChallenge.fromJson(json);
-      default: throw ArgumentError('Unknown challenge: ${json['challenge']}');
+      case 'code':
+        return CodeConfirmSignInInputChallenge.fromJson(json);
+      case 'mfaType':
+        return MfaTypeConfirmSignInInputChallenge.fromJson(json);
+      case 'newPassword':
+        return NewPasswordConfirmSignInInputChallenge.fromJson(json);
+      case 'totpSetup':
+        return TotpSetupConfirmSignInInputChallenge.fromJson(json);
+      case 'email':
+        return EmailConfirmSignInInputChallenge.fromJson(json);
+      case 'password':
+        return PasswordConfirmSignInInputChallenge.fromJson(json);
+      case 'firstFactor':
+        return FirstFactorConfirmSignInInputChallenge.fromJson(json);
+      case 'webauthn':
+        return WebauthnConfirmSignInInputChallenge.fromJson(json);
+      default:
+        throw ArgumentError('Unknown challenge: ${json['challenge']}');
     }
   }
 }
@@ -351,29 +340,21 @@ sealed class ConfirmSignInInputChallenge {
 class CodeConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
   final String code;
 
-  const CodeConfirmSignInInputChallenge({
-    required this.code,
-  });
+  const CodeConfirmSignInInputChallenge({required this.code});
 
   factory CodeConfirmSignInInputChallenge.fromJson(Map<String, dynamic> json) {
-    return CodeConfirmSignInInputChallenge(
-      code: json['code'] as String,
-    );
+    return CodeConfirmSignInInputChallenge(code: json['code'] as String);
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'challenge': 'code',
-      'code': code,
-    };
+    return {'challenge': 'code', 'code': code};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CodeConfirmSignInInputChallenge &&
-          code == other.code;
+      other is CodeConfirmSignInInputChallenge && code == other.code;
 
   @override
   int get hashCode => code.hashCode;
@@ -385,11 +366,11 @@ class CodeConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
 class MfaTypeConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
   final String mfaType;
 
-  const MfaTypeConfirmSignInInputChallenge({
-    required this.mfaType,
-  });
+  const MfaTypeConfirmSignInInputChallenge({required this.mfaType});
 
-  factory MfaTypeConfirmSignInInputChallenge.fromJson(Map<String, dynamic> json) {
+  factory MfaTypeConfirmSignInInputChallenge.fromJson(
+    Map<String, dynamic> json,
+  ) {
     return MfaTypeConfirmSignInInputChallenge(
       mfaType: json['mfaType'] as String,
     );
@@ -397,17 +378,13 @@ class MfaTypeConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'challenge': 'mfaType',
-      'mfaType': mfaType,
-    };
+    return {'challenge': 'mfaType', 'mfaType': mfaType};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is MfaTypeConfirmSignInInputChallenge &&
-          mfaType == other.mfaType;
+      other is MfaTypeConfirmSignInInputChallenge && mfaType == other.mfaType;
 
   @override
   int get hashCode => mfaType.hashCode;
@@ -416,14 +393,15 @@ class MfaTypeConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
   String toString() => 'MfaTypeConfirmSignInInputChallenge(mfaType: $mfaType)';
 }
 
-class NewPasswordConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
+class NewPasswordConfirmSignInInputChallenge
+    extends ConfirmSignInInputChallenge {
   final String newPassword;
 
-  const NewPasswordConfirmSignInInputChallenge({
-    required this.newPassword,
-  });
+  const NewPasswordConfirmSignInInputChallenge({required this.newPassword});
 
-  factory NewPasswordConfirmSignInInputChallenge.fromJson(Map<String, dynamic> json) {
+  factory NewPasswordConfirmSignInInputChallenge.fromJson(
+    Map<String, dynamic> json,
+  ) {
     return NewPasswordConfirmSignInInputChallenge(
       newPassword: json['newPassword'] as String,
     );
@@ -431,10 +409,7 @@ class NewPasswordConfirmSignInInputChallenge extends ConfirmSignInInputChallenge
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'challenge': 'newPassword',
-      'newPassword': newPassword,
-    };
+    return {'challenge': 'newPassword', 'newPassword': newPassword};
   }
 
   @override
@@ -447,7 +422,8 @@ class NewPasswordConfirmSignInInputChallenge extends ConfirmSignInInputChallenge
   int get hashCode => newPassword.hashCode;
 
   @override
-  String toString() => 'NewPasswordConfirmSignInInputChallenge(newPassword: $newPassword)';
+  String toString() =>
+      'NewPasswordConfirmSignInInputChallenge(newPassword: $newPassword)';
 }
 
 class TotpSetupConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
@@ -459,7 +435,9 @@ class TotpSetupConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
     required this.code,
   });
 
-  factory TotpSetupConfirmSignInInputChallenge.fromJson(Map<String, dynamic> json) {
+  factory TotpSetupConfirmSignInInputChallenge.fromJson(
+    Map<String, dynamic> json,
+  ) {
     return TotpSetupConfirmSignInInputChallenge(
       sharedSecret: json['sharedSecret'] as String,
       code: json['code'] as String,
@@ -486,35 +464,28 @@ class TotpSetupConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
   int get hashCode => Object.hash(sharedSecret, code);
 
   @override
-  String toString() => 'TotpSetupConfirmSignInInputChallenge(sharedSecret: $sharedSecret, code: $code)';
+  String toString() =>
+      'TotpSetupConfirmSignInInputChallenge(sharedSecret: $sharedSecret, code: $code)';
 }
 
 class EmailConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
   final String email;
 
-  const EmailConfirmSignInInputChallenge({
-    required this.email,
-  });
+  const EmailConfirmSignInInputChallenge({required this.email});
 
   factory EmailConfirmSignInInputChallenge.fromJson(Map<String, dynamic> json) {
-    return EmailConfirmSignInInputChallenge(
-      email: json['email'] as String,
-    );
+    return EmailConfirmSignInInputChallenge(email: json['email'] as String);
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'challenge': 'email',
-      'email': email,
-    };
+    return {'challenge': 'email', 'email': email};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EmailConfirmSignInInputChallenge &&
-          email == other.email;
+      other is EmailConfirmSignInInputChallenge && email == other.email;
 
   @override
   int get hashCode => email.hashCode;
@@ -526,11 +497,11 @@ class EmailConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
 class PasswordConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
   final String password;
 
-  const PasswordConfirmSignInInputChallenge({
-    required this.password,
-  });
+  const PasswordConfirmSignInInputChallenge({required this.password});
 
-  factory PasswordConfirmSignInInputChallenge.fromJson(Map<String, dynamic> json) {
+  factory PasswordConfirmSignInInputChallenge.fromJson(
+    Map<String, dynamic> json,
+  ) {
     return PasswordConfirmSignInInputChallenge(
       password: json['password'] as String,
     );
@@ -538,10 +509,7 @@ class PasswordConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'challenge': 'password',
-      'password': password,
-    };
+    return {'challenge': 'password', 'password': password};
   }
 
   @override
@@ -554,17 +522,19 @@ class PasswordConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
   int get hashCode => password.hashCode;
 
   @override
-  String toString() => 'PasswordConfirmSignInInputChallenge(password: $password)';
+  String toString() =>
+      'PasswordConfirmSignInInputChallenge(password: $password)';
 }
 
-class FirstFactorConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
+class FirstFactorConfirmSignInInputChallenge
+    extends ConfirmSignInInputChallenge {
   final String firstFactor;
 
-  const FirstFactorConfirmSignInInputChallenge({
-    required this.firstFactor,
-  });
+  const FirstFactorConfirmSignInInputChallenge({required this.firstFactor});
 
-  factory FirstFactorConfirmSignInInputChallenge.fromJson(Map<String, dynamic> json) {
+  factory FirstFactorConfirmSignInInputChallenge.fromJson(
+    Map<String, dynamic> json,
+  ) {
     return FirstFactorConfirmSignInInputChallenge(
       firstFactor: json['firstFactor'] as String,
     );
@@ -572,10 +542,7 @@ class FirstFactorConfirmSignInInputChallenge extends ConfirmSignInInputChallenge
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'challenge': 'firstFactor',
-      'firstFactor': firstFactor,
-    };
+    return {'challenge': 'firstFactor', 'firstFactor': firstFactor};
   }
 
   @override
@@ -588,17 +555,18 @@ class FirstFactorConfirmSignInInputChallenge extends ConfirmSignInInputChallenge
   int get hashCode => firstFactor.hashCode;
 
   @override
-  String toString() => 'FirstFactorConfirmSignInInputChallenge(firstFactor: $firstFactor)';
+  String toString() =>
+      'FirstFactorConfirmSignInInputChallenge(firstFactor: $firstFactor)';
 }
 
 class WebauthnConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
   final String credential;
 
-  const WebauthnConfirmSignInInputChallenge({
-    required this.credential,
-  });
+  const WebauthnConfirmSignInInputChallenge({required this.credential});
 
-  factory WebauthnConfirmSignInInputChallenge.fromJson(Map<String, dynamic> json) {
+  factory WebauthnConfirmSignInInputChallenge.fromJson(
+    Map<String, dynamic> json,
+  ) {
     return WebauthnConfirmSignInInputChallenge(
       credential: json['credential'] as String,
     );
@@ -606,10 +574,7 @@ class WebauthnConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'challenge': 'webauthn',
-      'credential': credential,
-    };
+    return {'challenge': 'webauthn', 'credential': credential};
   }
 
   @override
@@ -622,10 +587,9 @@ class WebauthnConfirmSignInInputChallenge extends ConfirmSignInInputChallenge {
   int get hashCode => credential.hashCode;
 
   @override
-  String toString() => 'WebauthnConfirmSignInInputChallenge(credential: $credential)';
+  String toString() =>
+      'WebauthnConfirmSignInInputChallenge(credential: $credential)';
 }
-
-
 
 // --- API Namespaces ---
 
@@ -656,13 +620,22 @@ class ApiCreateMomentInput {
     return ApiCreateMomentInput(
       prompt: json['prompt'] as String,
       caption: json['caption'] as String?,
-      momentType: json['momentType'] != null ? ApiCreateMomentInputMomentType.fromJson(json['momentType'] as String) : null,
+      momentType: json['momentType'] != null
+          ? ApiCreateMomentInputMomentType.fromJson(
+              json['momentType'] as String,
+            )
+          : null,
       textMomentText: json['textMomentText'] as String?,
       textMomentBackgroundId: json['textMomentBackgroundId'] as String?,
       textMomentFontId: json['textMomentFontId'] as String?,
       textMomentFontSize: json['textMomentFontSize'] as num?,
-      textMomentAlign: json['textMomentAlign'] != null ? ApiCreateMomentInputTextMomentAlign.fromJson(json['textMomentAlign'] as String) : null,
-      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)?.cast<String>(),
+      textMomentAlign: json['textMomentAlign'] != null
+          ? ApiCreateMomentInputTextMomentAlign.fromJson(
+              json['textMomentAlign'] as String,
+            )
+          : null,
+      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)
+          ?.cast<String>(),
     );
   }
 
@@ -672,7 +645,8 @@ class ApiCreateMomentInput {
       if (caption != null) 'caption': caption,
       if (momentType != null) 'momentType': momentType?.toJson(),
       if (textMomentText != null) 'textMomentText': textMomentText,
-      if (textMomentBackgroundId != null) 'textMomentBackgroundId': textMomentBackgroundId,
+      if (textMomentBackgroundId != null)
+        'textMomentBackgroundId': textMomentBackgroundId,
       if (textMomentFontId != null) 'textMomentFontId': textMomentFontId,
       if (textMomentFontSize != null) 'textMomentFontSize': textMomentFontSize,
       if (textMomentAlign != null) 'textMomentAlign': textMomentAlign?.toJson(),
@@ -695,12 +669,22 @@ class ApiCreateMomentInput {
           textMomentStickers == other.textMomentStickers;
 
   @override
-  int get hashCode => Object.hash(prompt, caption, momentType, textMomentText, textMomentBackgroundId, textMomentFontId, textMomentFontSize, textMomentAlign, textMomentStickers);
+  int get hashCode => Object.hash(
+    prompt,
+    caption,
+    momentType,
+    textMomentText,
+    textMomentBackgroundId,
+    textMomentFontId,
+    textMomentFontSize,
+    textMomentAlign,
+    textMomentStickers,
+  );
 
   @override
-  String toString() => 'ApiCreateMomentInput(prompt: $prompt, caption: $caption, momentType: $momentType, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
+  String toString() =>
+      'ApiCreateMomentInput(prompt: $prompt, caption: $caption, momentType: $momentType, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
 }
-
 
 class CreateMomentResult {
   final String userId;
@@ -741,7 +725,9 @@ class CreateMomentResult {
       momentId: json['momentId'] as String,
       prompt: json['prompt'] as String,
       caption: json['caption'] as String,
-      momentType: CreateMomentResultMomentType.fromJson(json['momentType'] as String),
+      momentType: CreateMomentResultMomentType.fromJson(
+        json['momentType'] as String,
+      ),
       version: json['version'] as num,
       createdAt: json['createdAt'] as num,
       updatedAt: json['updatedAt'] as num,
@@ -749,8 +735,13 @@ class CreateMomentResult {
       textMomentBackgroundId: json['textMomentBackgroundId'] as String?,
       textMomentFontId: json['textMomentFontId'] as String?,
       textMomentFontSize: json['textMomentFontSize'] as num?,
-      textMomentAlign: json['textMomentAlign'] != null ? CreateMomentResultTextMomentAlign.fromJson(json['textMomentAlign'] as String) : null,
-      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)?.cast<String>(),
+      textMomentAlign: json['textMomentAlign'] != null
+          ? CreateMomentResultTextMomentAlign.fromJson(
+              json['textMomentAlign'] as String,
+            )
+          : null,
+      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)
+          ?.cast<String>(),
     );
   }
 
@@ -765,7 +756,8 @@ class CreateMomentResult {
       'createdAt': createdAt,
       'updatedAt': updatedAt,
       if (textMomentText != null) 'textMomentText': textMomentText,
-      if (textMomentBackgroundId != null) 'textMomentBackgroundId': textMomentBackgroundId,
+      if (textMomentBackgroundId != null)
+        'textMomentBackgroundId': textMomentBackgroundId,
       if (textMomentFontId != null) 'textMomentFontId': textMomentFontId,
       if (textMomentFontSize != null) 'textMomentFontSize': textMomentFontSize,
       if (textMomentAlign != null) 'textMomentAlign': textMomentAlign?.toJson(),
@@ -793,37 +785,45 @@ class CreateMomentResult {
           textMomentStickers == other.textMomentStickers;
 
   @override
-  int get hashCode => Object.hash(userId, momentId, prompt, caption, momentType, version, createdAt, updatedAt, textMomentText, textMomentBackgroundId, textMomentFontId, textMomentFontSize, textMomentAlign, textMomentStickers);
+  int get hashCode => Object.hash(
+    userId,
+    momentId,
+    prompt,
+    caption,
+    momentType,
+    version,
+    createdAt,
+    updatedAt,
+    textMomentText,
+    textMomentBackgroundId,
+    textMomentFontId,
+    textMomentFontSize,
+    textMomentAlign,
+    textMomentStickers,
+  );
 
   @override
-  String toString() => 'CreateMomentResult(userId: $userId, momentId: $momentId, prompt: $prompt, caption: $caption, momentType: $momentType, version: $version, createdAt: $createdAt, updatedAt: $updatedAt, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
+  String toString() =>
+      'CreateMomentResult(userId: $userId, momentId: $momentId, prompt: $prompt, caption: $caption, momentType: $momentType, version: $version, createdAt: $createdAt, updatedAt: $updatedAt, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
 }
-
 
 class DeleteMomentResult {
   final bool success;
 
-  const DeleteMomentResult({
-    required this.success,
-  });
+  const DeleteMomentResult({required this.success});
 
   factory DeleteMomentResult.fromJson(Map<String, dynamic> json) {
-    return DeleteMomentResult(
-      success: json['success'] as bool,
-    );
+    return DeleteMomentResult(success: json['success'] as bool);
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'success': success,
-    };
+    return {'success': success};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is DeleteMomentResult &&
-          success == other.success;
+      other is DeleteMomentResult && success == other.success;
 
   @override
   int get hashCode => success.hashCode;
@@ -831,7 +831,6 @@ class DeleteMomentResult {
   @override
   String toString() => 'DeleteMomentResult(success: $success)';
 }
-
 
 class ListMomentsResult {
   final String userId;
@@ -872,7 +871,9 @@ class ListMomentsResult {
       momentId: json['momentId'] as String,
       prompt: json['prompt'] as String,
       caption: json['caption'] as String,
-      momentType: ListMomentsResultMomentType.fromJson(json['momentType'] as String),
+      momentType: ListMomentsResultMomentType.fromJson(
+        json['momentType'] as String,
+      ),
       version: json['version'] as num,
       createdAt: json['createdAt'] as num,
       updatedAt: json['updatedAt'] as num,
@@ -880,8 +881,13 @@ class ListMomentsResult {
       textMomentBackgroundId: json['textMomentBackgroundId'] as String?,
       textMomentFontId: json['textMomentFontId'] as String?,
       textMomentFontSize: json['textMomentFontSize'] as num?,
-      textMomentAlign: json['textMomentAlign'] != null ? ListMomentsResultTextMomentAlign.fromJson(json['textMomentAlign'] as String) : null,
-      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)?.cast<String>(),
+      textMomentAlign: json['textMomentAlign'] != null
+          ? ListMomentsResultTextMomentAlign.fromJson(
+              json['textMomentAlign'] as String,
+            )
+          : null,
+      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)
+          ?.cast<String>(),
     );
   }
 
@@ -896,7 +902,8 @@ class ListMomentsResult {
       'createdAt': createdAt,
       'updatedAt': updatedAt,
       if (textMomentText != null) 'textMomentText': textMomentText,
-      if (textMomentBackgroundId != null) 'textMomentBackgroundId': textMomentBackgroundId,
+      if (textMomentBackgroundId != null)
+        'textMomentBackgroundId': textMomentBackgroundId,
       if (textMomentFontId != null) 'textMomentFontId': textMomentFontId,
       if (textMomentFontSize != null) 'textMomentFontSize': textMomentFontSize,
       if (textMomentAlign != null) 'textMomentAlign': textMomentAlign?.toJson(),
@@ -924,12 +931,27 @@ class ListMomentsResult {
           textMomentStickers == other.textMomentStickers;
 
   @override
-  int get hashCode => Object.hash(userId, momentId, prompt, caption, momentType, version, createdAt, updatedAt, textMomentText, textMomentBackgroundId, textMomentFontId, textMomentFontSize, textMomentAlign, textMomentStickers);
+  int get hashCode => Object.hash(
+    userId,
+    momentId,
+    prompt,
+    caption,
+    momentType,
+    version,
+    createdAt,
+    updatedAt,
+    textMomentText,
+    textMomentBackgroundId,
+    textMomentFontId,
+    textMomentFontSize,
+    textMomentAlign,
+    textMomentStickers,
+  );
 
   @override
-  String toString() => 'ListMomentsResult(userId: $userId, momentId: $momentId, prompt: $prompt, caption: $caption, momentType: $momentType, version: $version, createdAt: $createdAt, updatedAt: $updatedAt, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
+  String toString() =>
+      'ListMomentsResult(userId: $userId, momentId: $momentId, prompt: $prompt, caption: $caption, momentType: $momentType, version: $version, createdAt: $createdAt, updatedAt: $updatedAt, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
 }
-
 
 class UpdateCaptionResult {
   final String userId;
@@ -970,7 +992,9 @@ class UpdateCaptionResult {
       momentId: json['momentId'] as String,
       prompt: json['prompt'] as String,
       caption: json['caption'] as String,
-      momentType: UpdateCaptionResultMomentType.fromJson(json['momentType'] as String),
+      momentType: UpdateCaptionResultMomentType.fromJson(
+        json['momentType'] as String,
+      ),
       version: json['version'] as num,
       createdAt: json['createdAt'] as num,
       updatedAt: json['updatedAt'] as num,
@@ -978,8 +1002,13 @@ class UpdateCaptionResult {
       textMomentBackgroundId: json['textMomentBackgroundId'] as String?,
       textMomentFontId: json['textMomentFontId'] as String?,
       textMomentFontSize: json['textMomentFontSize'] as num?,
-      textMomentAlign: json['textMomentAlign'] != null ? UpdateCaptionResultTextMomentAlign.fromJson(json['textMomentAlign'] as String) : null,
-      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)?.cast<String>(),
+      textMomentAlign: json['textMomentAlign'] != null
+          ? UpdateCaptionResultTextMomentAlign.fromJson(
+              json['textMomentAlign'] as String,
+            )
+          : null,
+      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)
+          ?.cast<String>(),
     );
   }
 
@@ -994,7 +1023,8 @@ class UpdateCaptionResult {
       'createdAt': createdAt,
       'updatedAt': updatedAt,
       if (textMomentText != null) 'textMomentText': textMomentText,
-      if (textMomentBackgroundId != null) 'textMomentBackgroundId': textMomentBackgroundId,
+      if (textMomentBackgroundId != null)
+        'textMomentBackgroundId': textMomentBackgroundId,
       if (textMomentFontId != null) 'textMomentFontId': textMomentFontId,
       if (textMomentFontSize != null) 'textMomentFontSize': textMomentFontSize,
       if (textMomentAlign != null) 'textMomentAlign': textMomentAlign?.toJson(),
@@ -1022,12 +1052,27 @@ class UpdateCaptionResult {
           textMomentStickers == other.textMomentStickers;
 
   @override
-  int get hashCode => Object.hash(userId, momentId, prompt, caption, momentType, version, createdAt, updatedAt, textMomentText, textMomentBackgroundId, textMomentFontId, textMomentFontSize, textMomentAlign, textMomentStickers);
+  int get hashCode => Object.hash(
+    userId,
+    momentId,
+    prompt,
+    caption,
+    momentType,
+    version,
+    createdAt,
+    updatedAt,
+    textMomentText,
+    textMomentBackgroundId,
+    textMomentFontId,
+    textMomentFontSize,
+    textMomentAlign,
+    textMomentStickers,
+  );
 
   @override
-  String toString() => 'UpdateCaptionResult(userId: $userId, momentId: $momentId, prompt: $prompt, caption: $caption, momentType: $momentType, version: $version, createdAt: $createdAt, updatedAt: $updatedAt, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
+  String toString() =>
+      'UpdateCaptionResult(userId: $userId, momentId: $momentId, prompt: $prompt, caption: $caption, momentType: $momentType, version: $version, createdAt: $createdAt, updatedAt: $updatedAt, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
 }
-
 
 class ApiUpdateTextMomentInput {
   final String textMomentText;
@@ -1052,8 +1097,11 @@ class ApiUpdateTextMomentInput {
       textMomentBackgroundId: json['textMomentBackgroundId'] as String,
       textMomentFontId: json['textMomentFontId'] as String,
       textMomentFontSize: json['textMomentFontSize'] as num,
-      textMomentAlign: ApiUpdateTextMomentInputTextMomentAlign.fromJson(json['textMomentAlign'] as String),
-      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)?.cast<String>(),
+      textMomentAlign: ApiUpdateTextMomentInputTextMomentAlign.fromJson(
+        json['textMomentAlign'] as String,
+      ),
+      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)
+          ?.cast<String>(),
     );
   }
 
@@ -1080,12 +1128,19 @@ class ApiUpdateTextMomentInput {
           textMomentStickers == other.textMomentStickers;
 
   @override
-  int get hashCode => Object.hash(textMomentText, textMomentBackgroundId, textMomentFontId, textMomentFontSize, textMomentAlign, textMomentStickers);
+  int get hashCode => Object.hash(
+    textMomentText,
+    textMomentBackgroundId,
+    textMomentFontId,
+    textMomentFontSize,
+    textMomentAlign,
+    textMomentStickers,
+  );
 
   @override
-  String toString() => 'ApiUpdateTextMomentInput(textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
+  String toString() =>
+      'ApiUpdateTextMomentInput(textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
 }
-
 
 class UpdateTextMomentResult {
   final String userId;
@@ -1126,7 +1181,9 @@ class UpdateTextMomentResult {
       momentId: json['momentId'] as String,
       prompt: json['prompt'] as String,
       caption: json['caption'] as String,
-      momentType: UpdateTextMomentResultMomentType.fromJson(json['momentType'] as String),
+      momentType: UpdateTextMomentResultMomentType.fromJson(
+        json['momentType'] as String,
+      ),
       version: json['version'] as num,
       createdAt: json['createdAt'] as num,
       updatedAt: json['updatedAt'] as num,
@@ -1134,8 +1191,13 @@ class UpdateTextMomentResult {
       textMomentBackgroundId: json['textMomentBackgroundId'] as String?,
       textMomentFontId: json['textMomentFontId'] as String?,
       textMomentFontSize: json['textMomentFontSize'] as num?,
-      textMomentAlign: json['textMomentAlign'] != null ? UpdateTextMomentResultTextMomentAlign.fromJson(json['textMomentAlign'] as String) : null,
-      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)?.cast<String>(),
+      textMomentAlign: json['textMomentAlign'] != null
+          ? UpdateTextMomentResultTextMomentAlign.fromJson(
+              json['textMomentAlign'] as String,
+            )
+          : null,
+      textMomentStickers: (json['textMomentStickers'] as List<dynamic>?)
+          ?.cast<String>(),
     );
   }
 
@@ -1150,7 +1212,8 @@ class UpdateTextMomentResult {
       'createdAt': createdAt,
       'updatedAt': updatedAt,
       if (textMomentText != null) 'textMomentText': textMomentText,
-      if (textMomentBackgroundId != null) 'textMomentBackgroundId': textMomentBackgroundId,
+      if (textMomentBackgroundId != null)
+        'textMomentBackgroundId': textMomentBackgroundId,
       if (textMomentFontId != null) 'textMomentFontId': textMomentFontId,
       if (textMomentFontSize != null) 'textMomentFontSize': textMomentFontSize,
       if (textMomentAlign != null) 'textMomentAlign': textMomentAlign?.toJson(),
@@ -1178,44 +1241,69 @@ class UpdateTextMomentResult {
           textMomentStickers == other.textMomentStickers;
 
   @override
-  int get hashCode => Object.hash(userId, momentId, prompt, caption, momentType, version, createdAt, updatedAt, textMomentText, textMomentBackgroundId, textMomentFontId, textMomentFontSize, textMomentAlign, textMomentStickers);
+  int get hashCode => Object.hash(
+    userId,
+    momentId,
+    prompt,
+    caption,
+    momentType,
+    version,
+    createdAt,
+    updatedAt,
+    textMomentText,
+    textMomentBackgroundId,
+    textMomentFontId,
+    textMomentFontSize,
+    textMomentAlign,
+    textMomentStickers,
+  );
 
   @override
-  String toString() => 'UpdateTextMomentResult(userId: $userId, momentId: $momentId, prompt: $prompt, caption: $caption, momentType: $momentType, version: $version, createdAt: $createdAt, updatedAt: $updatedAt, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
+  String toString() =>
+      'UpdateTextMomentResult(userId: $userId, momentId: $momentId, prompt: $prompt, caption: $caption, momentType: $momentType, version: $version, createdAt: $createdAt, updatedAt: $updatedAt, textMomentText: $textMomentText, textMomentBackgroundId: $textMomentBackgroundId, textMomentFontId: $textMomentFontId, textMomentFontSize: $textMomentFontSize, textMomentAlign: $textMomentAlign, textMomentStickers: $textMomentStickers)';
 }
-
 
 class ApiApi {
   final BlocksClient _client;
   ApiApi(this._client);
 
-  Future<CreateMomentResult> createMoment({required ApiCreateMomentInput input}) async {
-    final params = <String, dynamic>{
-      'input': input.toJson(),
-    };
+  Future<CreateMomentResult> createMoment({
+    required ApiCreateMomentInput input,
+  }) async {
+    final params = <String, dynamic>{'input': input.toJson()};
     final result = await _client.call('api.createMoment', params);
     return CreateMomentResult.fromJson(result as Map<String, dynamic>);
   }
 
   Future<DeleteMomentResult> deleteMoment({required String momentId}) async {
-    final params = <String, dynamic>{
-      'momentId': momentId,
-    };
+    final params = <String, dynamic>{'momentId': momentId};
     final result = await _client.call('api.deleteMoment', params);
     return DeleteMomentResult.fromJson(result as Map<String, dynamic>);
   }
 
   Future<List<ListMomentsResult>> listMoments() async {
     final result = await _client.call('api.listMoments', <String, dynamic>{});
-    return (result as List<dynamic>).map((e) => ListMomentsResult.fromJson(e as Map<String, dynamic>)).toList();
+    return (result as List<dynamic>)
+        .map((e) => ListMomentsResult.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<RealtimeChannel<dynamic>> subscribeMoments() async {
-    final result = await _client.call('api.subscribeMoments', <String, dynamic>{});
-    return RealtimeChannel.fromJson(result as Map<String, dynamic>, (json) => json);
+    final result = await _client.call(
+      'api.subscribeMoments',
+      <String, dynamic>{},
+    );
+    return RealtimeChannel.fromJson(
+      result as Map<String, dynamic>,
+      (json) => json,
+    );
   }
 
-  Future<UpdateCaptionResult> updateCaption({required String momentId, required String caption, num? expectedVersion}) async {
+  Future<UpdateCaptionResult> updateCaption({
+    required String momentId,
+    required String caption,
+    num? expectedVersion,
+  }) async {
     final params = <String, dynamic>{
       'momentId': momentId,
       'caption': caption,
@@ -1225,7 +1313,11 @@ class ApiApi {
     return UpdateCaptionResult.fromJson(result as Map<String, dynamic>);
   }
 
-  Future<UpdateTextMomentResult> updateTextMoment({required String momentId, required ApiUpdateTextMomentInput input, num? expectedVersion}) async {
+  Future<UpdateTextMomentResult> updateTextMoment({
+    required String momentId,
+    required ApiUpdateTextMomentInput input,
+    num? expectedVersion,
+  }) async {
     final params = <String, dynamic>{
       'momentId': momentId,
       'input': input.toJson(),
@@ -1235,7 +1327,6 @@ class ApiApi {
     return UpdateTextMomentResult.fromJson(result as Map<String, dynamic>);
   }
 }
-
 
 class AuthState {
   final AuthStateState state;
@@ -1257,8 +1348,12 @@ class AuthState {
   factory AuthState.fromJson(Map<String, dynamic> json) {
     return AuthState(
       state: AuthStateState.fromJson(json['state'] as String),
-      user: json['user'] != null ? AuthUser.fromJson(json['user'] as Map<String, dynamic>) : null,
-      actions: (json['actions'] as List<dynamic>).map((e) => AuthAction.fromJson(e as Map<String, dynamic>)).toList(),
+      user: json['user'] != null
+          ? AuthUser.fromJson(json['user'] as Map<String, dynamic>)
+          : null,
+      actions: (json['actions'] as List<dynamic>)
+          .map((e) => AuthAction.fromJson(e as Map<String, dynamic>))
+          .toList(),
       error: json['error'] as String?,
       errorName: json['errorName'] as String?,
       retriable: json['retriable'] as bool?,
@@ -1288,33 +1383,49 @@ class AuthState {
           retriable == other.retriable;
 
   @override
-  int get hashCode => Object.hash(state, user, actions, error, errorName, retriable);
+  int get hashCode =>
+      Object.hash(state, user, actions, error, errorName, retriable);
 
   @override
-  String toString() => 'AuthState(state: $state, user: $user, actions: $actions, error: $error, errorName: $errorName, retriable: $retriable)';
+  String toString() =>
+      'AuthState(state: $state, user: $user, actions: $actions, error: $error, errorName: $errorName, retriable: $retriable)';
 }
-
 
 sealed class AuthApiSetAuthStateInput {
   const AuthApiSetAuthStateInput();
   Map<String, dynamic> toJson();
   static AuthApiSetAuthStateInput fromJson(Map<String, dynamic> json) {
     switch (json['action'] as String) {
-      case 'signIn': return SignInInput.fromJson(json);
-      case 'signInWithPasskey': return SignInWithPasskeyInput.fromJson(json);
-      case 'signUp': return SignUpInput.fromJson(json);
-      case 'confirmSignUp': return ConfirmSignUpInput.fromJson(json);
-      case 'resendSignUpCode': return ResendSignUpCodeInput.fromJson(json);
-      case 'signOut': return SignOutInput.fromJson(json);
-      case 'resetPassword': return ResetPasswordInput.fromJson(json);
-      case 'confirmResetPassword': return ConfirmResetPasswordInput.fromJson(json);
-      case 'autoSignIn': return AutoSignInInput.fromJson(json);
-      case 'confirmSignIn': return ConfirmSignInInput.fromJson(json);
-      case 'startPasskeyRegistration': return StartPasskeyRegistrationInput.fromJson(json);
-      case 'completePasskeyRegistration': return CompletePasskeyRegistrationInput.fromJson(json);
-      case 'listPasskeys': return ListPasskeysInput.fromJson(json);
-      case 'deletePasskey': return DeletePasskeyInput.fromJson(json);
-      default: throw ArgumentError('Unknown action: ${json['action']}');
+      case 'signIn':
+        return SignInInput.fromJson(json);
+      case 'signInWithPasskey':
+        return SignInWithPasskeyInput.fromJson(json);
+      case 'signUp':
+        return SignUpInput.fromJson(json);
+      case 'confirmSignUp':
+        return ConfirmSignUpInput.fromJson(json);
+      case 'resendSignUpCode':
+        return ResendSignUpCodeInput.fromJson(json);
+      case 'signOut':
+        return SignOutInput.fromJson(json);
+      case 'resetPassword':
+        return ResetPasswordInput.fromJson(json);
+      case 'confirmResetPassword':
+        return ConfirmResetPasswordInput.fromJson(json);
+      case 'autoSignIn':
+        return AutoSignInInput.fromJson(json);
+      case 'confirmSignIn':
+        return ConfirmSignInInput.fromJson(json);
+      case 'startPasskeyRegistration':
+        return StartPasskeyRegistrationInput.fromJson(json);
+      case 'completePasskeyRegistration':
+        return CompletePasskeyRegistrationInput.fromJson(json);
+      case 'listPasskeys':
+        return ListPasskeysInput.fromJson(json);
+      case 'deletePasskey':
+        return DeletePasskeyInput.fromJson(json);
+      default:
+        throw ArgumentError('Unknown action: ${json['action']}');
     }
   }
 }
@@ -1323,10 +1434,7 @@ class SignInInput extends AuthApiSetAuthStateInput {
   final String username;
   final String password;
 
-  const SignInInput({
-    required this.username,
-    required this.password,
-  });
+  const SignInInput({required this.username, required this.password});
 
   factory SignInInput.fromJson(Map<String, dynamic> json) {
     return SignInInput(
@@ -1337,11 +1445,7 @@ class SignInInput extends AuthApiSetAuthStateInput {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'signIn',
-      'username': username,
-      'password': password,
-    };
+    return {'action': 'signIn', 'username': username, 'password': password};
   }
 
   @override
@@ -1361,29 +1465,21 @@ class SignInInput extends AuthApiSetAuthStateInput {
 class SignInWithPasskeyInput extends AuthApiSetAuthStateInput {
   final String username;
 
-  const SignInWithPasskeyInput({
-    required this.username,
-  });
+  const SignInWithPasskeyInput({required this.username});
 
   factory SignInWithPasskeyInput.fromJson(Map<String, dynamic> json) {
-    return SignInWithPasskeyInput(
-      username: json['username'] as String,
-    );
+    return SignInWithPasskeyInput(username: json['username'] as String);
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'signInWithPasskey',
-      'username': username,
-    };
+    return {'action': 'signInWithPasskey', 'username': username};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is SignInWithPasskeyInput &&
-          username == other.username;
+      other is SignInWithPasskeyInput && username == other.username;
 
   @override
   int get hashCode => username.hashCode;
@@ -1396,10 +1492,7 @@ class SignUpInput extends AuthApiSetAuthStateInput {
   final String username;
   final String password;
 
-  const SignUpInput({
-    required this.username,
-    required this.password,
-  });
+  const SignUpInput({required this.username, required this.password});
 
   factory SignUpInput.fromJson(Map<String, dynamic> json) {
     return SignUpInput(
@@ -1410,11 +1503,7 @@ class SignUpInput extends AuthApiSetAuthStateInput {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'signUp',
-      'username': username,
-      'password': password,
-    };
+    return {'action': 'signUp', 'username': username, 'password': password};
   }
 
   @override
@@ -1472,35 +1561,28 @@ class ConfirmSignUpInput extends AuthApiSetAuthStateInput {
   int get hashCode => Object.hash(username, code, password);
 
   @override
-  String toString() => 'ConfirmSignUpInput(username: $username, code: $code, password: $password)';
+  String toString() =>
+      'ConfirmSignUpInput(username: $username, code: $code, password: $password)';
 }
 
 class ResendSignUpCodeInput extends AuthApiSetAuthStateInput {
   final String username;
 
-  const ResendSignUpCodeInput({
-    required this.username,
-  });
+  const ResendSignUpCodeInput({required this.username});
 
   factory ResendSignUpCodeInput.fromJson(Map<String, dynamic> json) {
-    return ResendSignUpCodeInput(
-      username: json['username'] as String,
-    );
+    return ResendSignUpCodeInput(username: json['username'] as String);
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'resendSignUpCode',
-      'username': username,
-    };
+    return {'action': 'resendSignUpCode', 'username': username};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ResendSignUpCodeInput &&
-          username == other.username;
+      other is ResendSignUpCodeInput && username == other.username;
 
   @override
   int get hashCode => username.hashCode;
@@ -1510,25 +1592,20 @@ class ResendSignUpCodeInput extends AuthApiSetAuthStateInput {
 }
 
 class SignOutInput extends AuthApiSetAuthStateInput {
-
   const SignOutInput();
 
   factory SignOutInput.fromJson(Map<String, dynamic> json) {
-    return SignOutInput(
-    );
+    return SignOutInput();
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'signOut',
-    };
+    return {'action': 'signOut'};
   }
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is SignOutInput;
+      identical(this, other) || other is SignOutInput;
 
   @override
   int get hashCode => runtimeType.hashCode;
@@ -1540,29 +1617,21 @@ class SignOutInput extends AuthApiSetAuthStateInput {
 class ResetPasswordInput extends AuthApiSetAuthStateInput {
   final String username;
 
-  const ResetPasswordInput({
-    required this.username,
-  });
+  const ResetPasswordInput({required this.username});
 
   factory ResetPasswordInput.fromJson(Map<String, dynamic> json) {
-    return ResetPasswordInput(
-      username: json['username'] as String,
-    );
+    return ResetPasswordInput(username: json['username'] as String);
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'resetPassword',
-      'username': username,
-    };
+    return {'action': 'resetPassword', 'username': username};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ResetPasswordInput &&
-          username == other.username;
+      other is ResetPasswordInput && username == other.username;
 
   @override
   int get hashCode => username.hashCode;
@@ -1612,35 +1681,28 @@ class ConfirmResetPasswordInput extends AuthApiSetAuthStateInput {
   int get hashCode => Object.hash(username, code, newPassword);
 
   @override
-  String toString() => 'ConfirmResetPasswordInput(username: $username, code: $code, newPassword: $newPassword)';
+  String toString() =>
+      'ConfirmResetPasswordInput(username: $username, code: $code, newPassword: $newPassword)';
 }
 
 class AutoSignInInput extends AuthApiSetAuthStateInput {
   final String username;
 
-  const AutoSignInInput({
-    required this.username,
-  });
+  const AutoSignInInput({required this.username});
 
   factory AutoSignInInput.fromJson(Map<String, dynamic> json) {
-    return AutoSignInInput(
-      username: json['username'] as String,
-    );
+    return AutoSignInInput(username: json['username'] as String);
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'autoSignIn',
-      'username': username,
-    };
+    return {'action': 'autoSignIn', 'username': username};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is AutoSignInInput &&
-          username == other.username;
+      other is AutoSignInInput && username == other.username;
 
   @override
   int get hashCode => username.hashCode;
@@ -1649,16 +1711,11 @@ class AutoSignInInput extends AuthApiSetAuthStateInput {
   String toString() => 'AutoSignInInput(username: $username)';
 }
 
-
-
 class ConfirmSignInInput extends AuthApiSetAuthStateInput {
   final String session;
   final ConfirmSignInInputChallenge challenge;
 
-  const ConfirmSignInInput({
-    required this.session,
-    required this.challenge,
-  });
+  const ConfirmSignInInput({required this.session, required this.challenge});
 
   factory ConfirmSignInInput.fromJson(Map<String, dynamic> json) {
     return ConfirmSignInInput(
@@ -1687,29 +1744,25 @@ class ConfirmSignInInput extends AuthApiSetAuthStateInput {
   int get hashCode => Object.hash(session, challenge);
 
   @override
-  String toString() => 'ConfirmSignInInput(session: $session, challenge: $challenge)';
+  String toString() =>
+      'ConfirmSignInInput(session: $session, challenge: $challenge)';
 }
 
 class StartPasskeyRegistrationInput extends AuthApiSetAuthStateInput {
-
   const StartPasskeyRegistrationInput();
 
   factory StartPasskeyRegistrationInput.fromJson(Map<String, dynamic> json) {
-    return StartPasskeyRegistrationInput(
-    );
+    return StartPasskeyRegistrationInput();
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'startPasskeyRegistration',
-    };
+    return {'action': 'startPasskeyRegistration'};
   }
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is StartPasskeyRegistrationInput;
+      identical(this, other) || other is StartPasskeyRegistrationInput;
 
   @override
   int get hashCode => runtimeType.hashCode;
@@ -1721,9 +1774,7 @@ class StartPasskeyRegistrationInput extends AuthApiSetAuthStateInput {
 class CompletePasskeyRegistrationInput extends AuthApiSetAuthStateInput {
   final String credential;
 
-  const CompletePasskeyRegistrationInput({
-    required this.credential,
-  });
+  const CompletePasskeyRegistrationInput({required this.credential});
 
   factory CompletePasskeyRegistrationInput.fromJson(Map<String, dynamic> json) {
     return CompletePasskeyRegistrationInput(
@@ -1733,10 +1784,7 @@ class CompletePasskeyRegistrationInput extends AuthApiSetAuthStateInput {
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'completePasskeyRegistration',
-      'credential': credential,
-    };
+    return {'action': 'completePasskeyRegistration', 'credential': credential};
   }
 
   @override
@@ -1749,29 +1797,25 @@ class CompletePasskeyRegistrationInput extends AuthApiSetAuthStateInput {
   int get hashCode => credential.hashCode;
 
   @override
-  String toString() => 'CompletePasskeyRegistrationInput(credential: $credential)';
+  String toString() =>
+      'CompletePasskeyRegistrationInput(credential: $credential)';
 }
 
 class ListPasskeysInput extends AuthApiSetAuthStateInput {
-
   const ListPasskeysInput();
 
   factory ListPasskeysInput.fromJson(Map<String, dynamic> json) {
-    return ListPasskeysInput(
-    );
+    return ListPasskeysInput();
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'listPasskeys',
-    };
+    return {'action': 'listPasskeys'};
   }
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ListPasskeysInput;
+      identical(this, other) || other is ListPasskeysInput;
 
   @override
   int get hashCode => runtimeType.hashCode;
@@ -1783,29 +1827,21 @@ class ListPasskeysInput extends AuthApiSetAuthStateInput {
 class DeletePasskeyInput extends AuthApiSetAuthStateInput {
   final String credentialId;
 
-  const DeletePasskeyInput({
-    required this.credentialId,
-  });
+  const DeletePasskeyInput({required this.credentialId});
 
   factory DeletePasskeyInput.fromJson(Map<String, dynamic> json) {
-    return DeletePasskeyInput(
-      credentialId: json['credentialId'] as String,
-    );
+    return DeletePasskeyInput(credentialId: json['credentialId'] as String);
   }
 
   @override
   Map<String, dynamic> toJson() {
-    return {
-      'action': 'deletePasskey',
-      'credentialId': credentialId,
-    };
+    return {'action': 'deletePasskey', 'credentialId': credentialId};
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is DeletePasskeyInput &&
-          credentialId == other.credentialId;
+      other is DeletePasskeyInput && credentialId == other.credentialId;
 
   @override
   int get hashCode => credentialId.hashCode;
@@ -1814,33 +1850,32 @@ class DeletePasskeyInput extends AuthApiSetAuthStateInput {
   String toString() => 'DeletePasskeyInput(credentialId: $credentialId)';
 }
 
-
-
 class AuthApiApi {
   final BlocksClient _client;
   AuthApiApi(this._client);
 
   Future<AuthState> getAuthState() async {
-    final result = await _client.call('authApi.getAuthState', <String, dynamic>{});
+    final result = await _client.call(
+      'authApi.getAuthState',
+      <String, dynamic>{},
+    );
     return AuthState.fromJson(result as Map<String, dynamic>);
   }
 
-  Future<AuthState> setAuthState({required AuthApiSetAuthStateInput input}) async {
-    final params = <String, dynamic>{
-      'input': input.toJson(),
-    };
+  Future<AuthState> setAuthState({
+    required AuthApiSetAuthStateInput input,
+  }) async {
+    final params = <String, dynamic>{'input': input.toJson()};
     final result = await _client.call('authApi.setAuthState', params);
     return AuthState.fromJson(result as Map<String, dynamic>);
   }
 }
-
 
 // --- Servers ---
 
 class Servers {
   static const String local = 'http://localhost:3000/aws-blocks/api';
 }
-
 
 // --- Blocks Client ---
 
@@ -1849,9 +1884,11 @@ class Blocks {
   late final AuthApiApi authApi;
 
   Blocks({String? baseUrl, SessionStore? sessionStore}) {
-    final client = BlocksClient(baseUrl: baseUrl ?? Servers.local, sessionStore: sessionStore);
+    final client = BlocksClient(
+      baseUrl: baseUrl ?? Servers.local,
+      sessionStore: sessionStore,
+    );
     api = ApiApi(client);
     authApi = AuthApiApi(client);
   }
 }
-
